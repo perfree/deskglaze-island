@@ -143,3 +143,39 @@ test('shared layers use provider coordinates, not hit bounds',()=>{
   assert.equal(notes.layers[0].source,'notification.0')
   assert.equal(notes.controls[0].bind,'note.0')
 })
+
+test('existing controls remain accessible with a legacy 32-field host',()=>{
+  const keys=manifest.split(/\r?\n/).filter(l=>l.startsWith('set=')).map(l=>l.slice(4).split('|')[0].trim())
+  assert.ok(keys.length<=48)
+  assert.equal(keys.length,new Set(keys).size)
+  for(const k of ['hist','note','mic','clip','online','idle','press']) assert.ok(keys.slice(0,32).includes(k))
+})
+
+test('overview uses page indices, even with hidden tabs and urgent third-party cards',()=>{
+  const list=['home','timer','audio','files','clipboard','activity'].map((kind,index)=>({
+    index,kind,selected:!index,id:kind==='activity'?'ci':undefined,active:kind==='timer'
+  }))
+  const activities=[{id:'ci',level:'urgent',text:'review;\nnow'}]
+  const overview={cpu:17,memory:60,files:0,clipboard:2,timer:98,volume:0}
+  for(const lang of ['zh','en']) for(const width of [440,520,600,720]){
+    const p=provider(lang)
+    const surface={chrome:1,context:{},pages:list,overview,page:'home',data:pages.home}
+    const f=p.paint({width,activities,surface})
+    assert.equal(f.bodyHeight,212)
+    assert.ok(f.body.length<=128 && f.controls.length<=64)
+    assert.deepEqual([...f.controls.filter(c=>c.bind.startsWith('page.')).map(c=>c.bind)],['page.5','page.1'])
+    assert.ok(f.controls.every(c=>c.x>=0 && c.y>=0 && c.x+c.w<=width+.01 && c.y+c.h<=f.bodyHeight))
+    assert.ok(f.navHits.every(c=>c.x>=0 && c.x+c.w<=width))
+    assert.doesNotMatch(f.body.join(' '),/NaN|undefined|Infinity|[;\r\n]/)
+    assert.equal(p.paint({width,surface:{...surface,overview:undefined}}).bodyHeight,130)
+  }
+})
+test('preview handles four slots, empty slots and sensor progress',()=>{
+  const p=provider('zh')
+  const s={chrome:1,context:{preview:true},page:'home',parts:[{kind:'home',w:300,h:32}]}
+  const small=p.paint({expanded:false,surface:{...s,idle:['08:30','周四','CPU 6%','内存 20%']}})
+  assert.equal(small.parts[0].draw.filter(l=>l.startsWith('text') || l.startsWith('bold')).length,4)
+  assert.doesNotMatch(p.paint({expanded:false,surface:s}).parts[0].draw.join(' '),/NaN|undefined/)
+  const sensor=p.paint({expanded:false,surface:{...s,sensor:{w:120},parts:[{kind:'timer',w:110,h:30,left:50,total:100}]}})
+  assert.ok(sensor.sensor.at(-1).startsWith('rect 10 1.5 50 '))
+})

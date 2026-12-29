@@ -2,6 +2,17 @@
 
 在 DeskGlaze 的插件商店搜索「灵动岛」，安装并启用。如果已经有其他岛，打开插件详情，点击「切换到这个灵动岛」。默认空闲时只留细线。需要常驻时手动开启「平常也显示」。
 
+## 2.0 体验
+
+在新版 DeskGlaze 中，默认把鼠标停在屏幕顶部的细线上预览，单击展开，移出收起。点击齿轮可改回悬停直接展开，也可以选择只响应单击。
+
+- 「预览布局」控制空闲时的单项、两项或四项排列。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
+- 窗口最大化或遮住顶部中央时，默认退回细线。可选保持原样或鼠标穿透。穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
+- 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
+- 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
+
+早期 API 10 客户端仍可显示基本页面，预览、窗口规则和摘要需要配套的新版主程序。
+
 新版提供者需要 API 10。宿主支持 `opt_scene=1` 时，`main.js` 绘制展开内容。较早的 API 10 宿主使用自己的原生详情页。活动顺序、屏蔽项、插件画布和点击由 DeskGlaze 统一转发。旧客户端继续从原商店条目安装兼容包。
 
 从旧版升级主程序后，如果岛上提示「查看插件更新」，点击后在插件详情里确认新增权限即可。请保留原来的 `island` 目录和配置，无需先卸载。新版首页使用系统强调色，并按系统设置显示一周的日期。
@@ -12,7 +23,7 @@
 
 ## 安装和开发
 
-从 [Releases](https://github.com/perfree/deskglaze-island/releases) 下载 ZIP，解压到 `%APPDATA%\DeskGlaze\plugins\island\`，确保 `plugin.ini` 与 `main.js` 在这一层。也可以通过商店安装。请先备份同名目录中的本地修改。
+从 [Releases](https://github.com/perfree/deskglaze-island/releases) 下载 ZIP，解压到 `%APPDATA%\DeskGlaze\plugins\island`，确保 `plugin.ini` 与 `main.js` 在这一层。也可以通过商店安装。请先备份同名目录中的本地修改。
 
 本插件按当前页面读取媒体、任务进度、音频、设备状态、文件名、剪贴板历史和通知。剪贴板记录只保存在内存，可在设置里关闭。天气和在线歌词是按用户设置启用的宿主功能。插件脚本没有联网和执行外部命令的权限。
 
@@ -20,7 +31,9 @@
 
 ## English
 
-Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island\`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
+Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
+
+Version 2.0 on the updated host adds hover previews, click to expand, up to four configurable idle slots, and a Home overview with live resource rings and shortcuts to up to two activities. Maximized or overlapping windows collapse the island to an indicator by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
 
 Requires plugin API 10. Hosts supporting `opt_scene=1` use the provider's own detail pages. Earlier API 10 hosts supply native pages. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 
