@@ -9,7 +9,7 @@
 音乐默认显示歌名和歌手。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
 
 - 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
-- 窗口最大化或遮住顶部中央时，默认退回细线。可选保持原样或鼠标穿透。穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
+- 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
 - 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
 - 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
 
@@ -49,7 +49,7 @@ Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP t
 
 By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
-Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. Maximized or overlapping windows collapse the island to an indicator by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
+Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line always lets clicks through. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
 
 Requires plugin API 10. Hosts supporting `opt_scene=1` use the provider's own detail pages. Earlier API 10 hosts supply native pages. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 
