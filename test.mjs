@@ -17,8 +17,15 @@ function provider(lang,settings={}) {
     click(act) {events.act?.({act}); return focused}
   }
 }
-test('idle is opt-in in both locales',()=>{
-  for (const key of ['set','set.en']) assert.ok(manifest.split(/\r?\n/).some(line=>line.startsWith(key+'=idle ') && line.endsWith('switch 0')))
+test('fresh install defaults in both locales',()=>{
+  const defaults={layout:'4',avoid:'1',press:'0',idle:'0',shape:'0',show:'{music}',online:'1'}
+  for(const prefix of ['set','set.en']) for(const [key,value] of Object.entries(defaults)){
+    const field=manifest.split(/\r?\n/).find(line=>line.startsWith(prefix+'='+key+' ')).split('|').at(-1).trim()
+    const first=field.startsWith('choice ') ? field.split(';')[0].split(':').at(-1) : field.split(' ')[1]
+    assert.equal(first,value,prefix+' '+key)
+  }
+  assert.match(manifest,/^text=\{@show\}$/m)
+  assert.match(manifest,/^lyrics=\{@online\}$/m)
   assert.match(manifest,/^flash_idle=\{@idle\}$/m)
 })
 test('only the matching protocol and granted page get controls',()=>{
@@ -168,6 +175,32 @@ test('overview uses page indices, even with hidden tabs and urgent third-party c
     assert.ok(f.navHits.every(c=>c.x>=0 && c.x+c.w<=width))
     assert.doesNotMatch(f.body.join(' '),/NaN|undefined|Infinity|[;\r\n]/)
     assert.equal(p.paint({width,surface:{...surface,overview:undefined}}).bodyHeight,130)
+  }
+})
+test('media only binds available transport commands and real timelines',()=>{
+  const p=provider('en')
+  const controls=data=>p.paint({surface:{top:40,page:'media',data:{...pages.media,...data}}}).controls.map(c=>c.bind)
+  const live=controls({transport:[false,true,false],duration:0})
+  assert.ok(live.includes('media.1') && live.includes('mute'))
+  assert.ok(!live.includes('media.0') && !live.includes('media.2') && !live.includes('seek'))
+  const legacy=controls({})
+  assert.ok(['media.0','media.1','media.2','seek'].every(k=>legacy.includes(k)))
+})
+test('lyrics loading, missing, hidden and synced are distinct',()=>{
+  const p=provider('zh')
+  const draw=(lyricsPending,lyrics=[])=>p.paint({surface:{top:40,page:'media',data:{...pages.media,lyricsPending,lyrics}}}).body.join(' ')
+  assert.match(draw(true),/正在查找歌词/)
+  assert.match(draw(false),/暂无同步歌词/)
+  assert.doesNotMatch(draw(null),/歌词/)
+  assert.doesNotMatch(draw(false,['one','two']),/暂无同步歌词/)
+  assert.match(draw(false,['one','two']),/two/)
+})
+test('compact music defaults to title and artist and respects saved choices',()=>{
+  const part={kind:'media',w:240,h:32,text:'Track - Artist',title:'Track',lyric:'Line'}
+  const state={expanded:false,surface:{chrome:1,page:'media',parts:[part]}}
+  for(const [show,label] of [[undefined,'Track - Artist'],['{music}','Track - Artist'],['{title}','Track'],['{lyric}','Line']]){
+    const draw=provider('zh',{show}).paint(state).parts[0].draw
+    assert.ok(draw.some(line=>line.endsWith(' '+label)),draw.join(' '))
   }
 })
 test('preview handles four slots, empty slots and sensor progress',()=>{

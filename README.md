@@ -4,9 +4,11 @@
 
 ## 2.0 体验
 
-在新版 DeskGlaze 中，默认把鼠标停在屏幕顶部的细线上预览，单击展开，移出收起。点击齿轮可改回悬停直接展开，也可以选择只响应单击。
+默认贴住屏幕上沿。鼠标停在细线上直接展开，移出收起。点击齿轮可改为悬停预览后单击展开，或只响应单击。
 
-- 「预览布局」控制空闲时的单项、两项或四项排列。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
+音乐默认显示歌名和歌手。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
+
+- 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
 - 窗口最大化或遮住顶部中央时，默认退回细线。可选保持原样或鼠标穿透。穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
 - 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
 - 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
@@ -21,6 +23,12 @@
 
 支持 `surface.motion=1` 时，插件用 `frame.transition` 定义开合时长和缓动曲线，用同名图层连接收起与展开时的封面位置。修改 `main.js` 的 `presentation` 和 `artwork` 即可调整动画。通知图标、音量柱和封面按权限由宿主提供，逐帧绘制无需调用脚本。
 
+## 音乐播放器
+
+新版宿主通过 Windows 系统媒体会话读取播放信息，优先显示正在播放的应用。支持识别汽水音乐、网易云音乐、QQ 音乐、酷狗音乐、波点音乐、Apple Music、Cloudy、Spotify 和酷我音乐。播放器需要向 Windows 提供媒体会话，部分应用需先在播放器中开启系统媒体控制。点击封面可切回已打开的播放器窗口。灰色按钮表示当前会话未提供该操作。
+
+本地同步歌词使用 UTF-8 的 LRC 文件，放在 %APPDATA%\DeskGlaze\lyrics 目录。按「歌手 - 歌名.lrc」「歌名 - 歌手.lrc」「歌名.lrc」的顺序匹配。支持毫秒偏移标记。遇到同名歌曲，建议用带歌手的文件名。联网匹配可能找不到对应版本，展开页会提示「暂无同步歌词」。
+
 ## 安装和开发
 
 从 [Releases](https://github.com/perfree/deskglaze-island/releases) 下载 ZIP，解压到 `%APPDATA%\DeskGlaze\plugins\island`，确保 `plugin.ini` 与 `main.js` 在这一层。也可以通过商店安装。请先备份同名目录中的本地修改。
@@ -33,7 +41,9 @@
 
 Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
 
-Version 2.0 on the updated host adds hover previews, click to expand, up to four configurable idle slots, and a Home overview with live resource rings and shortcuts to up to two activities. Maximized or overlapping windows collapse the island to an indicator by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
+By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
+
+Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. Maximized or overlapping windows collapse the island to an indicator by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
 
 Requires plugin API 10. Hosts supporting `opt_scene=1` use the provider's own detail pages. Earlier API 10 hosts supply native pages. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 

@@ -46,7 +46,7 @@ function compact(p,idle,accent,dot,motion,root) {
   let label=p.text, color=p.color||accent, progress=p.value==null ? null : p.value/100
   if (kind==='media') {
     if (desk.settings.show==='{title}') label=p.title || label
-    else if (desk.settings.show!=='{music}') label=p.lyric || label
+    else if (desk.settings.show==='{lyric}') label=p.lyric || label
   } else if (kind==='timer') {
     label=clock(p.left)
     color='#FFAC53'
@@ -360,21 +360,25 @@ function paint(s) {
         frame.layers=[artwork(box(18,top+y,74,74),12)]
       }
       hit(18,y,74,74,'player')
-      const right = d.lyrics.length ? Math.min(310,w*0.57) : w-16
+      const hint = d.lyricsPending == null || d.lyrics.length ? '' : d.lyricsPending
+        ? tr('正在查找歌词…','Looking for lyrics…') : tr('暂无同步歌词','No synced lyrics')
+      const right = d.lyrics.length || hint ? Math.min(310,w*0.57) : w-16
+      if (hint) text(right+4,y+25,w-right-20,24,12,'c',dim,hint)
       text(108,y,right-108,21,15,'l',ink,d.title,true)
       text(108,y+21,right-108,18,12,'l',dim,d.artist)
       ;['E892',d.playing?'E769':'E768','E893','E767'].forEach((code,i)=>{
-        icon(108+i*36,y+47,18,code,i===1 ? accent : ink)
-        hit(100+i*36,y+40,34,33,i===3 ? 'mute' : 'media.'+i)
+        const enabled = i===3 || d.transport?.[i]!==false
+        icon(108+i*36,y+47,18,code,!enabled ? '#686B73' : i===1 ? accent : ink)
+        if (enabled) hit(100+i*36,y+40,34,33,i===3 ? 'mute' : 'media.'+i)
       })
       if (d.lyrics.length && d.line!=null && d.line<d.lyrics.length)
         rect(right+3,(height-24*d.lyrics.length)/2+d.line*24,w-right-17,24,10,accent+'16')
       d.lyrics.forEach((l,i)=>text(right+4,(height-24*d.lyrics.length)/2+i*24,w-right-20,24,
         i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line))
       text(16,height+2,60,22,11,'l',dim,clock(d.position))
-      text(w-76,height+2,60,22,11,'r',dim,clock(d.duration))
-      track(78,height+11,w-156,d.position/Math.max(1,d.duration))
-      if (d.seek) hit(78,height,w-156,25,'seek')
+      text(w-76,height+2,60,22,11,'r',dim,d.duration>0 ? clock(d.duration) : '--:--')
+      track(78,height+11,w-156,d.duration>0 ? d.position/d.duration : 0)
+      if (d.seek && d.duration>0) hit(78,height,w-156,25,'seek')
       break
     }
     case 'timer':
