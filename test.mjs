@@ -17,8 +17,15 @@ function provider(lang,settings={}) {
     click(act) {events.act?.({act}); return focused}
   }
 }
-test('idle is opt-in in both locales',()=>{
-  for (const key of ['set','set.en']) assert.ok(manifest.split(/\r?\n/).some(line=>line.startsWith(key+'=idle ') && line.endsWith('switch 0')))
+test('fresh install defaults in both locales',()=>{
+  const defaults={layout:'4',avoid:'1',press:'0',idle:'0',shape:'0',show:'{music}',online:'1'}
+  for(const prefix of ['set','set.en']) for(const [key,value] of Object.entries(defaults)){
+    const field=manifest.split(/\r?\n/).find(line=>line.startsWith(prefix+'='+key+' ')).split('|').at(-1).trim()
+    const first=field.startsWith('choice ') ? field.split(';')[0].split(':').at(-1) : field.split(' ')[1]
+    assert.equal(first,value,prefix+' '+key)
+  }
+  assert.match(manifest,/^text=\{@show\}$/m)
+  assert.match(manifest,/^lyrics=\{@online\}$/m)
   assert.match(manifest,/^flash_idle=\{@idle\}$/m)
 })
 test('only the matching protocol and granted page get controls',()=>{
@@ -142,4 +149,80 @@ test('shared layers use provider coordinates, not hit bounds',()=>{
   const notes=p.paint({surface:{...surface,page:'notifications',data:pages.notifications}})
   assert.equal(notes.layers[0].source,'notification.0')
   assert.equal(notes.controls[0].bind,'note.0')
+})
+
+test('existing controls remain accessible with a legacy 32-field host',()=>{
+  const keys=manifest.split(/\r?\n/).filter(l=>l.startsWith('set=')).map(l=>l.slice(4).split('|')[0].trim())
+  assert.ok(keys.length<=48)
+  assert.equal(keys.length,new Set(keys).size)
+  for(const k of ['hist','note','mic','clip','online','idle','press']) assert.ok(keys.slice(0,32).includes(k))
+})
+
+test('overview uses page indices, even with hidden tabs and urgent third-party cards',()=>{
+  const list=['home','timer','audio','files','clipboard','activity'].map((kind,index)=>({
+    index,kind,selected:!index,id:kind==='activity'?'ci':undefined,active:kind==='timer'
+  }))
+  const activities=[{id:'ci',level:'urgent',text:'review;\nnow'}]
+  const overview={cpu:17,memory:60,files:0,clipboard:2,timer:98,volume:0}
+  for(const lang of ['zh','en']) for(const width of [440,520,600,720]){
+    const p=provider(lang)
+    const surface={chrome:1,context:{},pages:list,overview,page:'home',data:pages.home}
+    const f=p.paint({width,activities,surface})
+    assert.equal(f.bodyHeight,212)
+    assert.ok(f.body.length<=128 && f.controls.length<=64)
+    assert.deepEqual([...f.controls.filter(c=>c.bind.startsWith('page.')).map(c=>c.bind)],['page.5','page.1'])
+    assert.ok(f.controls.every(c=>c.x>=0 && c.y>=0 && c.x+c.w<=width+.01 && c.y+c.h<=f.bodyHeight))
+    assert.ok(f.navHits.every(c=>c.x>=0 && c.x+c.w<=width))
+    assert.doesNotMatch(f.body.join(' '),/NaN|undefined|Infinity|[;\r\n]/)
+    assert.equal(p.paint({width,surface:{...surface,overview:undefined}}).bodyHeight,130)
+  }
+})
+test('media only binds available transport commands and real timelines',()=>{
+  const p=provider('en')
+  const controls=data=>p.paint({surface:{top:40,page:'media',data:{...pages.media,...data}}}).controls.map(c=>c.bind)
+  const live=controls({transport:[false,true,false],duration:0})
+  assert.ok(live.includes('media.1') && live.includes('mute'))
+  assert.ok(!live.includes('media.0') && !live.includes('media.2') && !live.includes('seek'))
+  const legacy=controls({})
+  assert.ok(['media.0','media.1','media.2','seek'].every(k=>legacy.includes(k)))
+})
+test('timed words replace only the active row on a capable host',()=>{
+  const p=provider('zh')
+  const draw=(motion,wordLine,line=1)=>p.paint({surface:{top:40,page:'media',motion,data:{
+    ...pages.media,wordLine,line,lyrics:['before-row','active-row','after-row']}}})
+  const f=draw(1,true)
+  const layer=f.layers.find(l=>l.source==='media.words')
+  assert.ok(layer && layer.x>=0 && layer.x+layer.w<=440 && layer.y>=40 && layer.y+layer.h<=40+f.bodyHeight)
+  assert.match(f.body.join(' '),/before-row.*after-row/)
+  assert.doesNotMatch(f.body.join(' '),/active-row/)
+  for(const old of [draw(0,true),draw(1,false),draw(1,true,null)]){
+    assert.match(old.body.join(' '),/active-row/)
+    assert.ok(!old.layers?.some(l=>l.source==='media.words'))
+  }
+})
+test('lyrics loading, missing, hidden and synced are distinct',()=>{
+  const p=provider('zh')
+  const draw=(lyricsPending,lyrics=[])=>p.paint({surface:{top:40,page:'media',data:{...pages.media,lyricsPending,lyrics}}}).body.join(' ')
+  assert.match(draw(true),/正在查找歌词/)
+  assert.match(draw(false),/暂无同步歌词/)
+  assert.doesNotMatch(draw(null),/歌词/)
+  assert.doesNotMatch(draw(false,['one','two']),/暂无同步歌词/)
+  assert.match(draw(false,['one','two']),/two/)
+})
+test('compact music defaults to title and artist and respects saved choices',()=>{
+  const part={kind:'media',w:240,h:32,text:'Track - Artist',title:'Track',lyric:'Line'}
+  const state={expanded:false,surface:{chrome:1,page:'media',parts:[part]}}
+  for(const [show,label] of [[undefined,'Track - Artist'],['{music}','Track - Artist'],['{title}','Track'],['{lyric}','Line']]){
+    const draw=provider('zh',{show}).paint(state).parts[0].draw
+    assert.ok(draw.some(line=>line.endsWith(' '+label)),draw.join(' '))
+  }
+})
+test('preview handles four slots, empty slots and sensor progress',()=>{
+  const p=provider('zh')
+  const s={chrome:1,context:{preview:true},page:'home',parts:[{kind:'home',w:300,h:32}]}
+  const small=p.paint({expanded:false,surface:{...s,idle:['08:30','周四','CPU 6%','内存 20%']}})
+  assert.equal(small.parts[0].draw.filter(l=>l.startsWith('text') || l.startsWith('bold')).length,4)
+  assert.doesNotMatch(p.paint({expanded:false,surface:s}).parts[0].draw.join(' '),/NaN|undefined/)
+  const sensor=p.paint({expanded:false,surface:{...s,sensor:{w:120},parts:[{kind:'timer',w:110,h:30,left:50,total:100}]}})
+  assert.ok(sensor.sensor.at(-1).startsWith('rect 10 1.5 50 '))
 })

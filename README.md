@@ -2,6 +2,19 @@
 
 在 DeskGlaze 的插件商店搜索「灵动岛」，安装并启用。如果已经有其他岛，打开插件详情，点击「切换到这个灵动岛」。默认空闲时只留细线。需要常驻时手动开启「平常也显示」。
 
+## 2.0 体验
+
+默认贴住屏幕上沿。鼠标停在细线上直接展开，移出收起。点击齿轮可改为悬停预览后单击展开，或只响应单击。
+
+音乐默认显示歌名和歌手。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
+
+- 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
+- 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
+- 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
+- 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
+
+早期 API 10 客户端仍可显示基本页面，预览、窗口规则和摘要需要配套的新版主程序。
+
 新版提供者需要 API 10。宿主支持 `opt_scene=1` 时，`main.js` 绘制展开内容。较早的 API 10 宿主使用自己的原生详情页。活动顺序、屏蔽项、插件画布和点击由 DeskGlaze 统一转发。旧客户端继续从原商店条目安装兼容包。
 
 从旧版升级主程序后，如果岛上提示「查看插件更新」，点击后在插件详情里确认新增权限即可。请保留原来的 `island` 目录和配置，无需先卸载。新版首页使用系统强调色，并按系统设置显示一周的日期。
@@ -10,9 +23,21 @@
 
 支持 `surface.motion=1` 时，插件用 `frame.transition` 定义开合时长和缓动曲线，用同名图层连接收起与展开时的封面位置。修改 `main.js` 的 `presentation` 和 `artwork` 即可调整动画。通知图标、音量柱和封面按权限由宿主提供，逐帧绘制无需调用脚本。
 
+## 音乐播放器
+
+新版宿主通过 Windows 系统媒体会话读取播放信息，优先显示正在播放的应用。支持识别汽水音乐、网易云音乐、QQ 音乐、酷狗音乐、波点音乐、Apple Music、Cloudy、Spotify 和酷我音乐。播放器需要向 Windows 提供媒体会话，部分应用需先在播放器中开启系统媒体控制。点击封面可切回已打开的播放器窗口。灰色按钮表示当前会话未提供该操作。
+
+在配套新版主程序上，打开「联网查歌词」后，播放汽水音乐时会优先尝试原生逐字歌词。主程序只读本机汽水音乐的播放队列，将曲目编号发送到汽水音乐公开的曲目信息接口，并在本地缓存歌词。展开音乐页，当前行会按字高亮，长句自动滚动。没有逐字数据时沿用普通同步歌词。可关闭「联网查歌词」来停用此适配。
+
+在配套新版主程序上，网易云音乐会按歌曲编号查询 YRC，兼容旧版 klyric。QQ 音乐使用本机已有的 QRC 歌词时间。酷狗音乐会在 KuGou.ini 的 LyricPath 下按歌手和歌名匹配可读的 KRC 文本，不支持加密 KRC。缺少逐字时间时仍按行显示，时间点不会由字数估算。
+
+也可将 UTF-8 文本格式的 .yrc、.qrc、.krc 放到下方目录，分别供网易云、QQ 音乐和酷狗使用，命名方式与 LRC 相同。
+
+本地同步歌词使用 UTF-8 的 LRC 文件，放在 %APPDATA%\DeskGlaze\lyrics 目录。按「歌手 - 歌名.lrc」「歌名 - 歌手.lrc」「歌名.lrc」的顺序匹配。支持毫秒偏移标记。遇到同名歌曲，建议用带歌手的文件名。联网匹配可能找不到对应版本，展开页会提示「暂无同步歌词」。
+
 ## 安装和开发
 
-从 [Releases](https://github.com/perfree/deskglaze-island/releases) 下载 ZIP，解压到 `%APPDATA%\DeskGlaze\plugins\island\`，确保 `plugin.ini` 与 `main.js` 在这一层。也可以通过商店安装。请先备份同名目录中的本地修改。
+从 [Releases](https://github.com/perfree/deskglaze-island/releases) 下载 ZIP，解压到 `%APPDATA%\DeskGlaze\plugins\island`，确保 `plugin.ini` 与 `main.js` 在这一层。也可以通过商店安装。请先备份同名目录中的本地修改。
 
 本插件按当前页面读取媒体、任务进度、音频、设备状态、文件名、剪贴板历史和通知。剪贴板记录只保存在内存，可在设置里关闭。天气和在线歌词是按用户设置启用的宿主功能。插件脚本没有联网和执行外部命令的权限。
 
@@ -20,9 +45,17 @@
 
 ## English
 
-Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island\`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
+Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
+
+By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
+
+Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line always lets clicks through. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
 
 Requires plugin API 10. Hosts supporting `opt_scene=1` use the provider's own detail pages. Earlier API 10 hosts supply native pages. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
+
+The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, and readable KRC text in KuGou's configured lyric folder. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
+
+With online lyrics enabled, the updated host reads the local Soda Music queue, matches the playing track, and uses its numeric ID to request timed text from Soda Music. The expanded view highlights words as they are sung. Lyrics are cached locally. Turn off online lyrics to disable this integration.
 
 Page-specific permissions cover media, task progress, audio, devices, dropped filenames, clipboard history and notifications. Clipboard history stays in memory and can be disabled. Weather and online lyrics are optional host features. The script has no network or command execution permission.
 

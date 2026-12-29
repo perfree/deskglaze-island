@@ -30,13 +30,23 @@ function compact(p,idle,accent,dot,motion,root) {
   const draw=[], slot={draw}
   if (!dot && p.canvas) return slot
   if (!dot && kind==='home') {
-    if (idle?.length) draw.push(['text',7,0,w-14,h,12,'c','fg',clean(idle.join('    '))].join(' '))
+    // Reserve space proportionally so a short clock never crowds out the date.
+    const items=idle?.length ? idle : [tr('打开概览','Overview')]
+    const weights=items.map(str=>Array.from(str).reduce((sum,c)=>sum+(c.charCodeAt(0)>255?1.8:1),0))
+    const unit=Math.max(1,w-20)/weights.reduce((n,v)=>n+v+2,0)
+    let x=10
+    items.forEach((label,i)=>{
+      const width=(weights[i]+2)*unit
+      if(i) draw.push(['rect',x-.5,h*.32,1,h*.36,.5,'track'].join(' '))
+      draw.push([i===0?'bold':'text',x,0,width,h,12,'c','fg',clean(label)].join(' '))
+      x+=width
+    })
     return slot
   }
   let label=p.text, color=p.color||accent, progress=p.value==null ? null : p.value/100
   if (kind==='media') {
     if (desk.settings.show==='{title}') label=p.title || label
-    else if (desk.settings.show!=='{music}') label=p.lyric || label
+    else if (desk.settings.show==='{lyric}') label=p.lyric || label
   } else if (kind==='timer') {
     label=clock(p.left)
     color='#FFAC53'
@@ -88,7 +98,16 @@ function compact(p,idle,accent,dot,motion,root) {
 
 function shell(frame,s,accent) {
   const {surface:v,width:w}=s
-  if (v.sensor) frame.sensor=['rect 10 2 '+(v.sensor.w-20)+' 2.4 1.2 #92979F']
+  if (v.sensor) {
+    const width=v.sensor.w-20
+    frame.sensor=['rect 9 1 '+(width+2)+' 4 2 #00000057','rect 10 1.5 '+width+' 3 1.5 #BDC3CE']
+    const live=(v.parts||[]).filter(p=>p.kind!=='home' && !v.context?.passing)
+    if (live.length) {
+      const item=live[0]
+      const progress=item.kind==='timer' ? (item.left??0)/Math.max(item.total??1,1) : item.progress ?? (item.value??100)/100
+      frame.sensor.push('rect 10 1.5 '+Math.max(4,width*Math.min(1,progress))+' 3 1.5 '+(item.color||accent))
+    }
+  }
   frame.context=[
     {bind:'publisher',when:'publisher'}, {bind:'sep',when:'publisher'},
     {bind:'lead',text:tr('固定为主活动','Keep as main activity')},
@@ -126,9 +145,10 @@ function shell(frame,s,accent) {
   const pages=v.pages||[], nav=frame.nav=[], hits=frame.navHits=[]
   frame.labels=pages.map(p=>p.name || pageInfo[p.kind]?.[en?2:1] || p.kind)
   const active=pages.find(p=>p.selected)
-  const tab=(x,width,icon,bind,on=false,live=false)=>{
-    if(on) nav.push(['rect',x,6,width,28,12,'#FFFFFF1F'].join(' '))
-    nav.push(['icon',x+(width-14)/2,13,14,icon,on?accent:'#C3C6CE'].join(' '))
+  const tab=(x,width,icon,bind,on=false,live=false,label='')=>{
+    if(on) nav.push(['rect',x,6,width,28,14,accent+'24'].join(' '))
+    nav.push(['icon',label?x+9:x+(width-14)/2,13,14,icon,on?accent:'#C3C6CE'].join(' '))
+    if(label) nav.push(['bold',x+29,6,width-35,28,12,'l',accent,clean(label)].join(' '))
     if(live && !on) nav.push(['circle',x+width-6,10,2,accent].join(' '))
     hits.push({x,y:5,w:width,h:30,bind})
   }
@@ -136,14 +156,16 @@ function shell(frame,s,accent) {
   tab(right-=30,30,'E713','prefs')
   tab(right-=30,30,v.kept?'E77A':'E718','keep',v.kept)
   if (active?.panel) tab(right-=30,30,'E8A7','panel')
-  const step=36, capacity=Math.max(2,Math.floor((right-18)/step))
+  const extra=active && v.context ? (en?88:72) : 0
+  const step=36, capacity=Math.max(2,Math.floor((right-18-extra)/step))
   const more=pages.length>capacity
   const visible=pages.slice(0,more?capacity-1:capacity)
   if (more && active && !visible.includes(active)) visible[visible.length-1]=active
   let x=12
   for(const page of visible) {
-    tab(x,step-2,symbol(page),'page.'+page.index,page.selected,page.active)
-    x+=step
+    const width=step+(page.selected?extra:0)
+    tab(x,width-2,symbol(page),'page.'+page.index,page.selected,page.active,page.selected && extra ? frame.labels[page.index] : '')
+    x+=width
   }
   if(more) tab(x,step-2,'E712','pages')
   else if (v.battery && right-x>=48)
@@ -170,6 +192,11 @@ function presentation(frame,s) {
   frame.bg='#000000'
   frame.opacity=0.97
   frame.blend=true
+  if (v.context) {
+    frame.transition.resize.ms=slow?285:205
+    frame.transition.page.ms=slow?220:165
+    frame.transition.lift=6
+  }
   if (desk.settings.look==='1') {
     frame.bg='#16161A'
     frame.opacity=0.74
@@ -242,6 +269,9 @@ function paint(s) {
   frame.bodyHeight = heights[surface.page]
   switch (surface.page) {
     case 'home': {
+      const stats=surface.overview
+      const offset=stats?82:0
+      frame.bodyHeight+=offset
       // Centre the week on the user's calendar, including month/year boundaries.
       text(18,0,136,36,31,'l',ink,d.clock,true)
       text(19,34,138,18,12,'l',dim,d.date)
@@ -258,6 +288,45 @@ function paint(s) {
         text(x,19,dayWidth,27,12.5,'c',i===col?'#0B1018':ink,date,i===col)
       }
 
+      if (stats) {
+        const cards=(surface.pages||[]).flatMap(p=>{
+          const plugin=p.id && s.activities.find(a=>a.id===p.id)
+          let value=stats[p.kind]
+          if (p.kind==='activity') value=plugin?.text || (plugin?.value!=null?plugin.value+'%':null)
+          if (p.kind==='audio' && stats.volume!=null) value=Math.round(stats.volume*100)+'%'
+          if (value==null || value==='') return []
+          if (p.kind==='timer' || p.kind==='watch') value=clock(value)
+          return [{p,value,priority:plugin?.level==='urgent'?3:p.active?2:value && p.kind!=='audio'?1:0}]
+        }).sort((a,b)=>b.priority-a.priority)
+        const left=Math.round((w-40)*.43)
+        rect(16,60,left,72,16,'#FFFFFF10')
+        ;[[stats.cpu,'CPU','#67DDC5'],[stats.memory,tr('内存','RAM'),'#B9A5FF']].forEach(([value,label,color],i)=>{
+          const cx=16+left*(.25+.5*i), cy=87
+          frame.body.push('ring '+cx+' '+cy+' 19 3 1 #FFFFFF1C',
+                          'ring '+cx+' '+cy+' 19 3 '+Math.min(1,value/100)+' '+color)
+          text(cx-21,cy-11,42,22,11,'c',ink,value+'%',true)
+          text(cx-36,109,72,18,11,'c',dim,label)
+        })
+        hit(16,60,left,72,'quick.5')
+        const x=24+left, width=w-x-16
+        cards.slice(0,2).forEach(({p,value},i)=>{
+          const y=60+i*38
+          rect(x,y,width,34,12,'#FFFFFF10')
+          icon(x+10,y+10,14,symbol(p),p.active?accent:dim)
+          const name=p.name || pageInfo[p.kind]?.[en?2:1]
+          const labelWidth=en?84:68
+          text(x+32,y,labelWidth,34,12,'l',ink,name,true)
+          text(x+34+labelWidth,y,width-labelWidth-60,34,12,'r',dim,value)
+          icon(x+width-18,y+12,10,'E76C',dim)
+          hit(x,y,width,34,'page.'+p.index)
+        })
+        if (cards.length<2 && d.timers && stats.watch==null) {
+          const y=60+38*cards.length
+          rect(x,y,width,34,12,accent+'1F')
+          text(x,y,width,34,12,'c',accent,tr('启动秒表','Start stopwatch'),true)
+          hit(x,y,width,34,'watch')
+        }
+      }
       const step = d.timers ? Math.min(46,(w-184)/6) : (w-36)/6
       const actions = [
         ['E7ED',tr('勿扰','DND'),d.dnd], [d.muted?'E74F':'E767',tr('静音','Mute'),d.muted],
@@ -266,19 +335,19 @@ function paint(s) {
       ]
       actions.forEach(([code,label,on],i)=>{
         const x=16+step*(i+0.5)
-        frame.body.push('circle '+x+' 79 18 '+(on ? accent : '#FFFFFF21'))
-        icon(x-8,71,16,code,on ? '#0B1018' : ink)
-        text(x-step/2,100,step,16,10.5,'c',dim,label)
-        hit(x-18,61,36,36,'quick.'+i)
+        frame.body.push('circle '+x+' '+(79+offset)+' 18 '+(on ? accent : '#FFFFFF17'))
+        icon(x-8,71+offset,16,code,on ? '#0B1018' : ink)
+        text(x-step/2,100+offset,step,16,10.5,'c',dim,label)
+        hit(x-18,61+offset,36,36,'quick.'+i)
       })
       if (d.timers) {
         const x=16+step*6+12, width=w-x-18, mid=x+width/2
         const presets=(width>=190 ? [5,10,25,45] : [5,25]).map(m=>[m+'m','timer.'+(m*60)])
         presets.push([tr('秒表','Watch'),'watch'])
-        group(x,60,width,presets,25)
-        button(mid-64,91,26,26,'−','minutes.0')
-        button(mid-32,91,64,26,d.minutes+tr(' 分钟',' min'),'timer.'+(d.minutes*60),true)
-        button(mid+38,91,26,26,'+','minutes.1')
+        group(x,60+offset,width,presets,25)
+        button(mid-64,91+offset,26,26,'−','minutes.0')
+        button(mid-32,91+offset,64,26,d.minutes+tr(' 分钟',' min'),'timer.'+(d.minutes*60),true)
+        button(mid+38,91+offset,26,26,'+','minutes.1')
       }
       break
     }
@@ -286,22 +355,36 @@ function paint(s) {
       const height = frame.bodyHeight-34
       const y = (height-74)/2
       if (surface.motion===1) {
-        frame.layers=[artwork(box(18,top+y,74,74),10)]
+        const tint=surface.tone || accent
+        for (const pad of [7,5,3,1]) rect(18-pad,y,74+2*pad,74+pad/2,11+pad,tint+'17')
+        frame.layers=[artwork(box(18,top+y,74,74),12)]
       }
       hit(18,y,74,74,'player')
-      const right = d.lyrics.length ? Math.min(310,w*0.57) : w-16
+      const hint = d.lyricsPending == null || d.lyrics.length ? '' : d.lyricsPending
+        ? tr('正在查找歌词…','Looking for lyrics…') : tr('暂无同步歌词','No synced lyrics')
+      const right = d.lyrics.length || hint ? Math.min(310,w*0.57) : w-16
+      if (hint) text(right+4,y+25,w-right-20,24,12,'c',dim,hint)
       text(108,y,right-108,21,15,'l',ink,d.title,true)
       text(108,y+21,right-108,18,12,'l',dim,d.artist)
       ;['E892',d.playing?'E769':'E768','E893','E767'].forEach((code,i)=>{
-        icon(108+i*36,y+47,18,code,i===1 ? accent : ink)
-        hit(100+i*36,y+40,34,33,i===3 ? 'mute' : 'media.'+i)
+        const enabled = i===3 || d.transport?.[i]!==false
+        icon(108+i*36,y+47,18,code,!enabled ? '#686B73' : i===1 ? accent : ink)
+        if (enabled) hit(100+i*36,y+40,34,33,i===3 ? 'mute' : 'media.'+i)
       })
-      d.lyrics.forEach((l,i)=>text(right+4,(height-24*d.lyrics.length)/2+i*24,w-right-20,24,
-        i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line))
+      if (d.lyrics.length && d.line!=null && d.line<d.lyrics.length)
+        rect(right+3,(height-24*d.lyrics.length)/2+d.line*24,w-right-17,24,10,accent+'16')
+      d.lyrics.forEach((l,i)=>{
+        const rowY=(height-24*d.lyrics.length)/2+i*24
+        if (i===d.line && d.wordLine && surface.motion===1) {
+          frame.layers.push({...box(right+4,top+rowY,w-right-20,24),source:'media.words'})
+        } else {
+          text(right+4,rowY,w-right-20,24,i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line)
+        }
+      })
       text(16,height+2,60,22,11,'l',dim,clock(d.position))
-      text(w-76,height+2,60,22,11,'r',dim,clock(d.duration))
-      track(78,height+11,w-156,d.position/Math.max(1,d.duration))
-      if (d.seek) hit(78,height,w-156,25,'seek')
+      text(w-76,height+2,60,22,11,'r',dim,d.duration>0 ? clock(d.duration) : '--:--')
+      track(78,height+11,w-156,d.duration>0 ? d.position/d.duration : 0)
+      if (d.seek && d.duration>0) hit(78,height,w-156,25,'seek')
       break
     }
     case 'timer':
@@ -347,7 +430,10 @@ function paint(s) {
       d.items.forEach((f,i) => {
         const x = 16+(i%6)*size, y = Math.floor(i/6)*78
         rect(x,y,size-4,72,10,f.selected ? accent+'38' : '#FFFFFF0D')
-        icon(x+size/2-14,y+15,24,'E8A5',f.missing ? '#FF6961':accent)
+        const ext=String(f.name).split('.').pop().toLowerCase()
+        const image=['jpg','jpeg','png','gif','webp','bmp'].includes(ext)
+        const document=['doc','docx','txt','md','pdf'].includes(ext)
+        icon(x+size/2-14,y+15,24,image?'EB9F':document?'E8A5':'E7C3',f.missing?'#FF6961':image?'#67DDC5':document?accent:'#B9A5FF')
         text(x+3,y+45,size-10,21,11,'c',dim,f.name)
         hit(x,y,size-4,72,'file.'+f.index)
         text(x,y,22,22,13,'c',accent,f.selected ? '✓' : '○')
@@ -367,13 +453,14 @@ function paint(s) {
       if (!d.items.length) { empty(tr('还没有复制记录','No clipboard history')); break }
       d.items.forEach((c,i) => {
         const y = 30*Math.floor(i/2), width = (w-32)/2, x = 16+(i%2)*width
-        text(x+4,y,width-78,27,12,'l',ink,c.text)
+        rect(x,y,width-4,27,9,c.pinned?accent+'1E':'#FFFFFF0E')
+        text(x+8,y,width-84,27,12,'l',ink,c.text)
         hit(x,y,width-74,27,'copy.'+c.index)
         const tools = [['×','remove'],[c.pinned ? '◆':'◇','pin']]
         if (c.transform) tools.push(['↗','transform'])
         tools.forEach(([label,k],n)=>{
-          text(x+width-24*(n+1),y,22,27,13,'c',dim,label)
-          hit(x+width-24*(n+1),y,22,27,k+'.'+c.index)
+          text(x+width-24*(n+1)-3,y,22,27,13,'c',k==='pin' && c.pinned?accent:dim,label)
+          hit(x+width-24*(n+1)-3,y,22,27,k+'.'+c.index)
         })
       })
       const bottom = d.total>1 ? 90 : Math.ceil(d.items.length/2)*30
@@ -388,6 +475,7 @@ function paint(s) {
       let y=0
       d.items.forEach((note,i)=>{
         const height=30+17*Math.max(1,note.lines.length)
+        rect(12,y,w-24,height-4,12,'#FFFFFF0E')
         const left=surface.chrome===1 ? 62 : 18
         if (surface.motion===1) {
           ;(frame.layers ||= []).push({...box(18,top+y+5,34,34),source:'notification.'+i})
