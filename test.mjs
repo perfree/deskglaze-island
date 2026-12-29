@@ -186,6 +186,20 @@ test('media only binds available transport commands and real timelines',()=>{
   const legacy=controls({})
   assert.ok(['media.0','media.1','media.2','seek'].every(k=>legacy.includes(k)))
 })
+test('timed words replace only the active row on a capable host',()=>{
+  const p=provider('zh')
+  const draw=(motion,wordLine,line=1)=>p.paint({surface:{top:40,page:'media',motion,data:{
+    ...pages.media,wordLine,line,lyrics:['before-row','active-row','after-row']}}})
+  const f=draw(1,true)
+  const layer=f.layers.find(l=>l.source==='media.words')
+  assert.ok(layer && layer.x>=0 && layer.x+layer.w<=440 && layer.y>=40 && layer.y+layer.h<=40+f.bodyHeight)
+  assert.match(f.body.join(' '),/before-row.*after-row/)
+  assert.doesNotMatch(f.body.join(' '),/active-row/)
+  for(const old of [draw(0,true),draw(1,false),draw(1,true,null)]){
+    assert.match(old.body.join(' '),/active-row/)
+    assert.ok(!old.layers?.some(l=>l.source==='media.words'))
+  }
+})
 test('lyrics loading, missing, hidden and synced are distinct',()=>{
   const p=provider('zh')
   const draw=(lyricsPending,lyrics=[])=>p.paint({surface:{top:40,page:'media',data:{...pages.media,lyricsPending,lyrics}}}).body.join(' ')

@@ -373,8 +373,14 @@ function paint(s) {
       })
       if (d.lyrics.length && d.line!=null && d.line<d.lyrics.length)
         rect(right+3,(height-24*d.lyrics.length)/2+d.line*24,w-right-17,24,10,accent+'16')
-      d.lyrics.forEach((l,i)=>text(right+4,(height-24*d.lyrics.length)/2+i*24,w-right-20,24,
-        i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line))
+      d.lyrics.forEach((l,i)=>{
+        const rowY=(height-24*d.lyrics.length)/2+i*24
+        if (i===d.line && d.wordLine && surface.motion===1) {
+          frame.layers.push({...box(right+4,top+rowY,w-right-20,24),source:'media.words'})
+        } else {
+          text(right+4,rowY,w-right-20,24,i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line)
+        }
+      })
       text(16,height+2,60,22,11,'l',dim,clock(d.position))
       text(w-76,height+2,60,22,11,'r',dim,d.duration>0 ? clock(d.duration) : '--:--')
       track(78,height+11,w-156,d.duration>0 ? d.position/d.duration : 0)
