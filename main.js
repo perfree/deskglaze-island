@@ -9,21 +9,155 @@ function clock(seconds) {
   return (n >= 3600 ? Math.floor(n / 3600) + ':' : '') + pad(Math.floor(n / 60) % 60) + ':' + pad(n % 60)
 }
 
+function localCalendar() {
+  const date=new Date()
+  return {year:date.getFullYear(),month:date.getMonth()+1,day:date.getDate(),weekday:date.getDay()}
+}
+
+// Public chrome v1. Coordinates are local to each slot.
+const pageInfo = {
+  home:['E80F','首页','Home'], timer:['E916','计时器','Timer'], watch:['EC92','秒表','Stopwatch'],
+  media:['E8D6','正在播放','Now playing'], jobs:['E896','任务进度','Progress'],
+  files:['E8B7','文件中转站','Files'], devices:['E720','设备','Devices'],
+  audio:['E767','音量','Audio'], notifications:['EA8F','通知','Notifications'],
+  clipboard:['E77F','剪贴板','Clipboard'], activity:['EA86','活动','Activity']
+}
+const symbol = p => p.icon && p.icon!=='0' ? p.icon : pageInfo[p.kind]?.[0] || 'EA86'
+const box = (x,y,w,h) => ({x,y,w,h})
+
+function compact(p,idle,accent,dot) {
+  const {w,h,kind}=p
+  const draw=[], slot={draw}
+  if (!dot && p.canvas) return slot
+  if (!dot && kind==='home') {
+    if (idle?.length) draw.push(['text',7,0,w-14,h,12,'c','fg',clean(idle.join('    '))].join(' '))
+    return slot
+  }
+  let label=p.text, color=p.color||accent, progress=p.value==null ? null : p.value/100
+  if (kind==='media') {
+    if (desk.settings.show==='{title}') label=p.title || label
+    else if (desk.settings.show!=='{music}') label=p.lyric || label
+  } else if (kind==='timer') {
+    label=clock(p.left)
+    color='#FFAC53'
+    progress=p.left/Math.max(1,p.total)
+  } else if (kind==='watch') {
+    label=clock(p.elapsed)
+    color='#FFAC53'
+  } else if (kind==='files' && p.count!=null) {
+    label=tr(p.count+' 个文件',p.count+' files')
+  } else if (kind==='devices') {
+    color=p.camera ? '#58DE98' : '#FFAC53'
+  } else if (kind==='jobs') {
+    color=p.state===4 ? '#FF726B' : p.state===8 ? '#FFCD54' : '#58DE98'
+    progress=p.progress
+  }
+  const cy=h/2, cx=dot ? cy : cy+2
+  const leading=dot || kind!=='activity' || (p.icon && p.icon!=='0') || progress!=null
+  const radius=dot ? 8 : Math.min(10,cy-4)
+  if (kind==='media' && p.cover) {
+    const size=dot ? 18 : h-8
+    slot.cover=box(cx-size/2,cy-size/2,size,size)
+  } else if (progress!=null && progress>=0) {
+    draw.push('ring '+cx+' '+cy+' '+radius+' 2.3 1 #FFFFFF30',
+              'ring '+cx+' '+cy+' '+radius+' 2.3 '+Math.min(1,progress)+' '+color)
+  } else if (leading) {
+    const size=dot ? 12 : 15
+    const icon=p.camera ? 'E714' : symbol(p)
+    draw.push(['icon',cx-size/2,cy-size/2,size,icon,color].join(' '))
+  }
+  if (dot) return slot
+  const x=leading ? h+1 : 12
+  let end=w-8
+  if (kind==='media' && p.meter) {
+    end=w-36
+    slot.meter=box(w-30,h*.23,19,h*.54)
+  } else if (kind==='jobs' && progress>=0) {
+    end-=42
+    draw.push(['bold',end,0,42,h,12,'r',color,Math.round(progress*100)+'%'].join(' '))
+  }
+  const timed=kind==='watch' || kind==='timer'
+  if (timed) label=label.replace(/^0(?=\d:)/,'')
+  if (label) draw.push([timed?'bold':'text',x,0,Math.max(end-x,1),h,timed?12:12.5,'l',timed?color:'fg',clean(label)].join(' '))
+  return slot
+}
+
+function shell(frame,s,accent) {
+  const {surface:v,width:w}=s
+  if (v.sensor) frame.sensor=['rect 10 2 '+(v.sensor.w-20)+' 2.4 1.2 #92979F']
+  frame.context=[
+    {bind:'publisher',when:'publisher'}, {bind:'sep',when:'publisher'},
+    {bind:'lead',text:tr('固定为主活动','Keep as main activity')},
+    {bind:'leave',when:'publisher',text:tr('不在灵动岛显示','Hide from island')},
+    {bind:'hush',when:'media',text:tr('隐藏此应用的播放','Hide playback from this app')},
+    {bind:'hush',when:'jobs',text:tr('隐藏此应用的进度','Hide progress from this app')},
+    {bind:'pages',text:tr('全部活动','All activities')},
+    {bind:'sep',when:'system'}, {bind:'provider',when:'system'}
+  ]
+  if (v.alert) {
+    // Keep notification content and actions in native slots.
+    const {level,sub,tip}=v.alert, h=tip?v.alert.h:s.height, width=tip?w-24:w
+    const size=Math.min(h-6,30), draw=[]
+    if (tip) draw.push(['rect',0,0,width,h,14,'#FFFFFF18'].join(' '))
+    const alert=frame.alert={draw,icon:box(8,(h-size)/2,size,size),title:box(44,0,width-52,h)}
+    if (level!=null) {
+      const bar=width-99
+      draw.push(['rect',42,h/2-2.5,bar,5,2.5,'#FFFFFF32'].join(' '))
+      if(level>0) draw.push(['rect',42,h/2-2.5,bar*level,5,2.5,accent].join(' '))
+      alert.title=box(width-49,0,47,h)
+    } else if (sub) {
+      const split=Math.round(width*.45)
+      alert.title=tip?box(42,0,split-50,h):box(46,h/2-18,width-56,18)
+      alert.sub=tip?box(split,0,width-split-10,h):box(46,h/2,width-56,17)
+    }
+  }
+  if (!s.expanded) {
+    frame.parts=(v.parts||[]).map(p=>compact(p,v.idle,accent,false))
+    frame.dots=(v.dots||[]).map(p=>compact(p,v.idle,accent,true))
+    return
+  }
+  const pages=v.pages||[], nav=frame.nav=[], hits=frame.navHits=[]
+  frame.labels=pages.map(p=>p.name || pageInfo[p.kind]?.[en?2:1] || p.kind)
+  const active=pages.find(p=>p.selected)
+  const tab=(x,width,icon,bind,on=false,live=false)=>{
+    if(on) nav.push(['rect',x,6,width,28,12,'#FFFFFF1F'].join(' '))
+    nav.push(['icon',x+(width-14)/2,13,14,icon,on?accent:'#C3C6CE'].join(' '))
+    if(live && !on) nav.push(['circle',x+width-6,10,2,accent].join(' '))
+    hits.push({x,y:5,w:width,h:30,bind})
+  }
+  let right=w-12
+  tab(right-=30,30,'E713','prefs')
+  tab(right-=30,30,v.kept?'E77A':'E718','keep',v.kept)
+  if (active?.panel) tab(right-=30,30,'E8A7','panel')
+  const step=36, capacity=Math.max(2,Math.floor((right-18)/step))
+  const more=pages.length>capacity
+  const visible=pages.slice(0,more?capacity-1:capacity)
+  if (more && active && !visible.includes(active)) visible[visible.length-1]=active
+  let x=12
+  for(const page of visible) {
+    tab(x,step-2,symbol(page),'page.'+page.index,page.selected,page.active)
+    x+=step
+  }
+  if(more) tab(x,step-2,'E712','pages')
+  else if (v.battery && right-x>=48)
+    nav.push(['text',x,0,right-x-7,40,11.5,'r','#A6A8AE',v.battery.level+'%'].join(' '))
+}
+
 function paint(s) {
   const surface = s.surface || {}
   const frame = {rev: s.rev, body: [], controls: []}
   const w = s.width, h = s.height, data = surface.data
-  const ink = '#FFFFFF', dim = '#B4BDCE', accent = '#FFB34D'
-  const text = (x,y,width,height,size,align,color,label) =>
-    frame.body.push(['text',x,y,width,height,size,align,color,clean(label)].join(' '))
+  const ink = '#F9FAFC', dim = '#A6A8AE', accent = surface.accent || '#94CFFF'
+  const text = (x,y,width,height,size,align,color,label,bold=false) =>
+    frame.body.push([bold && surface.typography ? 'bold' : 'text',x,y,width,height,size,align,color,clean(label)].join(' '))
   const rect = (x,y,width,height,radius,color) =>
     frame.body.push(['rect',x,y,width,height,radius,color].join(' '))
   const icon = (x,y,size,code,color=ink) =>
     frame.body.push(['icon',x,y,size,code,color].join(' '))
   const hit = (x,y,w,h,bind) => frame.controls.push({x,y,w,h,bind})
   function button(x,y,bw,bh,label,bind,on=false) {
-    rect(x,y,bw,bh,Math.min(bh/2,12),on ? '#65431E' : '#FFFFFF14')
-    text(x,y,bw,bh,12,'c',on ? accent : ink,label)
+    rect(x,y,bw,bh,Math.min(bh/2,12),on ? accent : '#FFFFFF1D')
+    text(x,y,bw,bh,12,'c',on ? '#0C1017' : ink,label,on)
     hit(x,y,bw,bh,bind)
   }
   function group(x,y,width,items,height=30) {
@@ -45,7 +179,9 @@ function paint(s) {
   }
   const current = s.activities.find(a => a.id === s.focus)
   // Each provider chooses its own visual layout.
+  if (surface.chrome===1) shell(frame,s,accent)
   if (!surface.page) return frame
+  if (s.expanded && surface.battery) frame.status = surface.battery.level+'%'
   if (!s.expanded) {
     if (!current && surface.page === 'home' && surface.idle?.length) {
       frame.compact = ['text 8 0 '+(w-16)+' '+h+' 12 c '+ink+' '+clean(surface.idle.join('    '))]
@@ -68,21 +204,43 @@ function paint(s) {
   frame.bodyHeight = heights[surface.page]
   switch (surface.page) {
     case 'home': {
-      text(18,0,112,34,27,'l',ink,d.clock)
-      text(18,33,120,20,12,'l',dim,d.date)
-      const quick = ['E7ED',d.muted ? 'E74F':'E767','E708','E7C5','E72E','E9D9']
-      const step = (w-156)/6
-      quick.forEach((code,i)=>{
-        const x=140+i*step
-        const on = [d.dnd,d.muted,d.dark][i]
-        rect(x,4,step-6,39,12,on ? '#65431E' : '#FFFFFF14')
-        icon(x+(step-24)/2,14,18,code,on ? accent : ink)
-        hit(x,4,step-6,39,'quick.'+i)
+      // Centre the week on the user's calendar, including month/year boundaries.
+      text(18,0,136,36,31,'l',ink,d.clock,true)
+      text(19,34,138,18,12,'l',dim,d.date)
+      const today = d.calendar || localCalendar()
+      const start = today.sundayFirst ? 0 : 1
+      const col = (today.weekday-start+7)%7
+      const dayWidth = Math.min(36,(w-176)/7)
+      const days = en ? ['Su','Mo','Tu','We','Th','Fr','Sa'] : [...'日一二三四五六']
+      for (let i=0;i<7;i++) {
+        const day = (i+start)%7, x=w-18-(7-i)*dayWidth
+        const date = new Date(Date.UTC(today.year,today.month-1,today.day+i-col)).getUTCDate()
+        text(x,0,dayWidth,17,10.5,'c',day===0 || day===6 ? '#81838C':dim,days[day])
+        if(i===col) frame.body.push('circle '+(x+dayWidth/2)+' 32.5 13.5 '+accent)
+        text(x,19,dayWidth,27,12.5,'c',i===col?'#0B1018':ink,date,i===col)
+      }
+
+      const step = d.timers ? Math.min(46,(w-184)/6) : (w-36)/6
+      const actions = [
+        ['E7ED',tr('勿扰','DND'),d.dnd], [d.muted?'E74F':'E767',tr('静音','Mute'),d.muted],
+        ['E708',tr('深色','Dark'),d.dark], ['E7C5',tr('截图','Snip')],
+        ['E72E',tr('锁屏','Lock')], ['E9D9',tr('监控','Stats')]
+      ]
+      actions.forEach(([code,label,on],i)=>{
+        const x=16+step*(i+0.5)
+        frame.body.push('circle '+x+' 79 18 '+(on ? accent : '#FFFFFF21'))
+        icon(x-8,71,16,code,on ? '#0B1018' : ink)
+        text(x-step/2,100,step,16,10.5,'c',dim,label)
+        hit(x-18,61,36,36,'quick.'+i)
       })
       if (d.timers) {
-        group(18,65,w-36,[['5m','timer.300'],['15m','timer.900'],['25m','timer.1500'],
-          ['−','minutes.0'],[d.minutes+'m','timer.'+(d.minutes*60),true],['+','minutes.1'],[tr('秒表','Watch'),'watch']])
-        text(18,98,w-36,18,11,'c',dim,tr('选择时长开始倒计时','Choose a duration to start a timer'))
+        const x=16+step*6+12, width=w-x-18, mid=x+width/2
+        const presets=(width>=190 ? [5,10,25,45] : [5,25]).map(m=>[m+'m','timer.'+(m*60)])
+        presets.push([tr('秒表','Watch'),'watch'])
+        group(x,60,width,presets,25)
+        button(mid-64,91,26,26,'−','minutes.0')
+        button(mid-32,91,64,26,d.minutes+tr(' 分钟',' min'),'timer.'+(d.minutes*60),true)
+        button(mid+38,91,26,26,'+','minutes.1')
       }
       break
     }
@@ -91,14 +249,14 @@ function paint(s) {
       const y = (height-74)/2
       hit(18,y,74,74,'player')
       const right = d.lyrics.length ? Math.min(310,w*0.57) : w-16
-      text(108,y,right-108,21,15,'l',ink,d.title)
+      text(108,y,right-108,21,15,'l',ink,d.title,true)
       text(108,y+21,right-108,18,12,'l',dim,d.artist)
       ;['E892',d.playing?'E769':'E768','E893','E767'].forEach((code,i)=>{
         icon(108+i*36,y+47,18,code,i===1 ? accent : ink)
         hit(100+i*36,y+40,34,33,i===3 ? 'mute' : 'media.'+i)
       })
       d.lyrics.forEach((l,i)=>text(right+4,(height-24*d.lyrics.length)/2+i*24,w-right-20,24,
-        i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l))
+        i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line))
       text(16,height+2,60,22,11,'l',dim,clock(d.position))
       text(w-76,height+2,60,22,11,'r',dim,clock(d.duration))
       track(78,height+11,w-156,d.position/Math.max(1,d.duration))
@@ -109,7 +267,7 @@ function paint(s) {
     case 'watch': {
       const timer = surface.page === 'timer'
       const shown = timer ? d.left : d.elapsed
-      text(18,0,132,32,24,'l',ink,clock(shown))
+      text(18,0,132,32,24,'l',ink,clock(shown),true)
       text(18,31,132,18,11,'l',dim,timer ? clock(d.total) : tr('秒表','Stopwatch'))
       if (timer) track(18,51,118,shown/Math.max(1,d.total))
       const toggle = [d.running ? tr('暂停','Pause') : tr('继续','Resume'),timer ? 'pause':'watch',true]
@@ -147,7 +305,7 @@ function paint(s) {
       const size = (w-32)/6
       d.items.forEach((f,i) => {
         const x = 16+(i%6)*size, y = Math.floor(i/6)*78
-        rect(x,y,size-4,72,10,f.selected ? '#65431E' : '#FFFFFF0D')
+        rect(x,y,size-4,72,10,f.selected ? accent+'38' : '#FFFFFF0D')
         icon(x+size/2-14,y+15,24,'E8A5',f.missing ? '#FF6961':accent)
         text(x+3,y+45,size-10,21,11,'c',dim,f.name)
         hit(x,y,size-4,72,'file.'+f.index)
@@ -189,8 +347,10 @@ function paint(s) {
       let y=0
       d.items.forEach((note,i)=>{
         const height=30+17*Math.max(1,note.lines.length)
-        text(18,y,w-36,24,13,'l',ink,note.app+'  ·  '+note.title)
-        note.lines.forEach((l,k)=>text(18,y+23+k*17,w-36,17,12,'l',dim,l))
+        const left=surface.chrome===1 ? 62 : 18
+        if (surface.chrome===1) (frame.logos ||= []).push({index:i,x:18,y:y+5,w:34,h:34})
+        text(left,y,w-left-18,24,13,'l',ink,note.app+'  ·  '+note.title,true)
+        note.lines.forEach((l,k)=>text(left,y+23+k*17,w-left-18,17,12,'l',dim,l))
         hit(16,y,w-32,height-2,'note.'+i)
         y+=height
       })

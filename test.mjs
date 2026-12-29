@@ -62,3 +62,54 @@ for(const lang of ['en','zh']) test(lang+' native page layouts',()=>{
     for(const {x,y,w,h,bind} of f.controls) assert.ok(bind && x>=0 && y>=0 && w>0 && h>0 && x+w<=440.01 && y+h<=f.bodyHeight,page+' '+bind)
   }
 })
+
+test('week, labeled quick actions and timers fit every width',()=>{
+  for (const lang of ['zh','en']) for(const width of [440,480,520,600,720]) {
+    const p=provider(lang)
+    const calendar={year:2026,month:1,day:1,weekday:4}
+    const data={...pages.home,calendar}
+    const f=p.paint({width,surface:{page:'home',typography:true,data}})
+    const dates=f.body.filter(o=>/ 19 [\d.]+ 27 12.5 c /.test(o)).map(o=>Number(o.split(' ').at(-1)))
+    assert.deepEqual([...dates],[29,30,31,1,2,3,4])
+    assert.equal(f.controls.filter(b=>b.bind.startsWith('quick.')).length,6)
+    assert.ok(f.body.some(o=>o.endsWith(lang==='zh'?'勿扰':'DND')))
+    assert.ok(f.body.some(o=>o.startsWith('bold ')))
+    assert.ok(f.controls.every(c=>c.x>=0 && c.x+c.w<=width+.01 && c.y+c.h<=f.bodyHeight))
+    assert.ok(!p.paint({width,surface:{page:'home',data:{...data,timers:false}}}).controls.some(c=>c.bind.startsWith('timer.')))
+  }
+})
+
+test('older API 10 hosts and optional style fields',()=>{
+  const p=provider('en')
+  const surface={page:'home',data:pages.home}
+  assert.ok(!p.paint({surface}).body.some(line=>line.startsWith('bold ')))
+  const f=p.paint({surface:{...surface,accent:'#123456',battery:{level:49},typography:true}})
+  assert.equal(f.status,'49%')
+  assert.ok(f.body.some(line=>line.endsWith('#123456')))
+})
+
+for (const lang of ['zh','en']) test(lang+' chrome, overflow and notification icons',()=>{
+  const p=provider(lang)
+  const list=Array.from({length:24},(_,index)=>({index,kind:'activity',name:'App '+index,selected:index===23,panel:true}))
+  const f=p.paint({surface:{chrome:1,page:'activity',pages:list}})
+  assert.ok(f.navHits.some(h=>h.bind==='pages'))
+  assert.ok(f.navHits.some(h=>h.bind==='page.23'))
+  assert.ok(f.navHits.some(h=>h.bind==='panel'))
+  assert.ok(f.navHits.every(h=>h.x>=0 && h.x+h.w<=440 && h.y+h.h<=40))
+  assert.ok(f.context.some(e=>e.bind==='publisher'))
+  const n=p.paint({surface:{chrome:1,page:'notifications',data:pages.notifications}})
+  assert.equal(n.logos[0].index,0)
+  assert.ok(n.body.some(cmd=>cmd.includes(' 62 0 ')))
+  assert.equal(n.controls[0].bind,'note.0')
+  const slot={w:144,h:32}
+  const c=p.paint({expanded:false,surface:{chrome:1,page:'timer',parts:[
+    {...slot,kind:'timer',left:23,total:90},{...slot,kind:'activity',canvas:true},
+    {...slot,kind:'media',cover:true,meter:true,text:'one;two'}],dots:[{kind:'watch',w:24,h:24}],
+    alert:{kind:'message',sub:true}}})
+  assert.match(c.parts[0].draw.join(' '),/0:23/)
+  assert.equal(c.parts[1].draw.length,0)
+  assert.ok(c.parts[2].cover && c.parts[2].meter)
+  assert.ok(c.dots[0].draw.length)
+  assert.ok(c.alert.icon && c.alert.sub)
+  assert.ok(c.parts.every(slot=>slot.draw.every(cmd=>!cmd.includes(';'))))
+})
