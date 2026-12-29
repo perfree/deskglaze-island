@@ -29,6 +29,10 @@
 
 在配套新版主程序上，打开「联网查歌词」后，播放汽水音乐时会优先尝试原生逐字歌词。主程序只读本机汽水音乐的播放队列，将曲目编号发送到汽水音乐公开的曲目信息接口，并在本地缓存歌词。展开音乐页，当前行会按字高亮，长句自动滚动。没有逐字数据时沿用普通同步歌词。可关闭「联网查歌词」来停用此适配。
 
+在配套新版主程序上，网易云音乐会按歌曲编号查询 YRC，兼容旧版 klyric。QQ 音乐使用本机已有的 QRC 歌词时间。酷狗音乐会在 KuGou.ini 的 LyricPath 下按歌手和歌名匹配可读的 KRC 文本，不支持加密 KRC。缺少逐字时间时仍按行显示，时间点不会由字数估算。
+
+也可将 UTF-8 文本格式的 .yrc、.qrc、.krc 放到下方目录，分别供网易云、QQ 音乐和酷狗使用，命名方式与 LRC 相同。
+
 本地同步歌词使用 UTF-8 的 LRC 文件，放在 %APPDATA%\DeskGlaze\lyrics 目录。按「歌手 - 歌名.lrc」「歌名 - 歌手.lrc」「歌名.lrc」的顺序匹配。支持毫秒偏移标记。遇到同名歌曲，建议用带歌手的文件名。联网匹配可能找不到对应版本，展开页会提示「暂无同步歌词」。
 
 ## 安装和开发
@@ -48,6 +52,8 @@ By default the island sits at the screen edge, expands on hover and uses four pr
 Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. Maximized or overlapping windows collapse the island to an indicator by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
 
 Requires plugin API 10. Hosts supporting `opt_scene=1` use the provider's own detail pages. Earlier API 10 hosts supply native pages. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
+
+The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, and readable KRC text in KuGou's configured lyric folder. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
 
 With online lyrics enabled, the updated host reads the local Soda Music queue, matches the playing track, and uses its numeric ID to request timed text from Soda Music. The expanded view highlights words as they are sung. Lyrics are cached locally. Turn off online lyrics to disable this integration.
 
