@@ -524,17 +524,17 @@ function paint(s) {
       d.items.forEach((c,i) => {
         const y = 30*Math.floor(i/2), width = (w-32)/2, x = 16+(i%2)*width
         rect(x,y,width-4,27,9,c.pinned?accent+'1E':'#FFFFFF0E')
-        let tx = x+8
+        let tx = x+8, tw = width-84
         if (d.winv) {
           rect(x+7,y+5,17,17,5,'#FFFFFF1A')
           text(x+7,y+5,17,17,10.5,'c',dim,String(i+1),true)
           tx = x+28
+          tw = Math.max(24, width-104)
         }
+        text(tx,y,tw,27,12,'l',ink,c.text)
+        hit(x,y,width-74,27,'copy.'+c.index)
         const tools = [['×','remove'],[c.pinned ? '◆':'◇','pin']]
         if (c.transform) tools.push(['↗','transform'])
-        const toolW = 24*tools.length + 6
-        text(tx,y,Math.max(24, x+width-4-toolW-tx),27,12,'l',ink,c.text)
-        hit(x,y,width-74,27,'copy.'+c.index)
         tools.forEach(([label,k],n)=>{
           text(x+width-24*(n+1)-3,y,22,27,13,'c',k==='pin' && c.pinned?accent:dim,label)
           hit(x+width-24*(n+1)-3,y,22,27,k+'.'+c.index)
