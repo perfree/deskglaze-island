@@ -2,14 +2,14 @@
 
 在 DeskGlaze 的插件商店搜索「灵动岛」，安装并启用。如果已经有其他岛，打开插件详情，点击「切换到这个灵动岛」。默认空闲时只留细线。需要常驻时手动开启「平常也显示」。
 
-## 2.0 体验
+## 2.1 体验
 
 默认贴住屏幕上沿。鼠标停在细线上直接展开，移出收起。点击齿轮可改为悬停预览后单击展开，或只响应单击。
 
 音乐默认显示歌名和歌手。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
 
 - 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
-- 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
+- 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线默认不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
 - 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
 - 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
 
@@ -21,7 +21,7 @@
 
 ## 细线和音乐控制
 
-在插件设置中拖动滑块调整细线长度和粗细。样式可选自动、纯黑、半透明、强调色或跟随封面颜色。输入 0–100 可指定不透明度，留空使用样式默认值。全屏时鼠标始终穿透。
+在插件设置中拖动滑块调整细线长度和粗细。样式可选自动、纯黑、半透明、强调色或跟随封面颜色。输入 0–100 可指定不透明度，留空使用样式默认值。全屏时默认允许鼠标穿透。需要在全屏时展开，可在插件设置中打开「全屏时允许鼠标唤出灵动岛」，然后移到屏幕顶边中央。全屏时仍不弹出通知。
 
 选择「歌词和歌手（双行）」后，上行加粗显示当前歌词，没有歌词时显示歌名。下行显示歌手，宽度不会随歌词变化。点击收起或展开状态下的封面可切回播放器。展开时，封面旁显示可用的播放来源图标，播放按钮与律动音柱使用封面配色。关闭「跳动动画」可隐藏音柱。
 
@@ -29,7 +29,7 @@
 
 ## 耳机电量与通知
 
-本分支依赖 DeskGlaze 0.2.7 之后的插件 API 11 和新增的灵动岛接口。请先发布配套主程序，再发布插件。
+需要 DeskGlaze 0.2.8 或更高版本（API 11）。请先升级主程序，再到「插件中心 → 已安装」更新插件。
 
 - 打开「蓝牙耳机电量」后，连接耳机时可在音量页查看电量。点击耳机提示也可进入音量页。「耳机与音箱切换」控制连接提示。
 - 检测到 AirPods 或 Beats 连接后，主程序会被动接收近距离蓝牙广播。左右耳和充电盒按 10% 档位显示，闪电表示充电中。开盖或取出耳机后才可能有读数。30 秒没有新广播会回退到系统电量，缺失值不显示。附近同系列设备可能影响匹配。
@@ -67,7 +67,7 @@
 
 Set the first two slots to **Clock** and **Weekday** for a time-only view with the day of the week. **Date + weekday** preserves the original format. Use the sun tab to see current conditions and the next three days, and the pencil to set a city. With **Remember copied text** enabled, the optional **Island clipboard history** shortcut opens or closes text history. Update both the provider and DeskGlaze for these options.
 
-Update both DeskGlaze and the plugin for these controls. Adjust the indicator length and thickness with the sliders. Choose a style and leave opacity blank for its default, or enter a value from 0 to 100. Full-screen input always passes through.
+Update both DeskGlaze and the plugin for these controls. Adjust the indicator length and thickness with the sliders. Choose a style and leave opacity blank for its default, or enter a value from 0 to 100. Full-screen input passes through by default. You can enable mouse activation at the top center of the screen in the island settings.
 
 Choose **Lyrics and artist (two lines)** for a steady width and a bold lyric or title above the artist. Click the cover to switch to the player. The expanded view shows the source icon when available. Playback controls and moving bars use the cover color. The mute icon follows system audio, and the host draws the volume slider and percentage while you drag.
 
@@ -75,9 +75,9 @@ Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP t
 
 By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
-Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line always lets clicks through. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
+Version 2.1 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line lets clicks through by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
 
-Requires a DeskGlaze build after 0.2.7 with API 11 and the new island features. Release the host first. The audio page shows headset batteries, including nearby AirPods and Beats broadcasts while connected. Notifications support timed or manual dismissal, hover pause, grouping and stacking. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
+Requires DeskGlaze 0.2.8 or later with API 11. Update the app before the plugin. The audio page shows headset batteries, including nearby AirPods and Beats broadcasts while connected. Notifications support timed or manual dismissal, hover pause, grouping and stacking. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 
 The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, and readable KRC text in KuGou's configured lyric folder. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
 
