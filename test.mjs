@@ -319,3 +319,31 @@ test('headset cells retain zero and omit unknown values without moving output bi
     assert.ok(alert.draw.some(op=>op.startsWith('ring ')))
   }
 })
+test('clipboard page renders image layers, dim subtitles, color swatches, two-line text and legacy items',()=>{
+  assert.match(manifest,/^set=hist \| .*文字和图片/m)
+  assert.match(manifest,/^set\.en=hist \| .*text and images/m)
+  const items=[
+    {index:0,image:true,w:1920,h:1080,label:'图片',dim:'1920 × 1080',text:'图片 · 1920 × 1080',pinned:true,transform:false},
+    {index:1,text:'#0A84FF',color:'#0A84FF',lines:['#0A84FF'],pinned:false,transform:true},
+    {index:2,text:'第一行 第二行',lines:['第一行','第二行'],pinned:false,transform:false},
+    {index:3,text:'legacy item',pinned:false,transform:false}
+  ]
+  const f=provider('zh').paint({width:520,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+    data:{items,at:0,total:2}}})
+  assert.equal(f.bodyHeight,192)
+  assert.equal(f.layers.length,1)
+  assert.equal(f.layers[0].source,'clipboard.0')
+  assert.equal(f.layers[0].radius,7)
+  assert.ok(f.body.some(op=>op.endsWith(' 图片')))
+  assert.ok(f.body.some(op=>op.endsWith(' 1920 × 1080')))
+  assert.ok(!f.body.some(op=>op.includes('图片 · 1920')))
+  assert.ok(f.body.some(op=>op.startsWith('rect ') && op.endsWith(' 14 14 4 #0A84FF')))
+  assert.ok(f.body.some(op=>op.endsWith(' 第一行')) && f.body.some(op=>op.endsWith(' 第二行')))
+  assert.ok(f.body.some(op=>op.endsWith(' legacy item')))
+  assert.doesNotMatch(f.body.join('\n'),/NaN|undefined/)
+  const fallback=provider('en').paint({width:440,surface:{chrome:1,motion:0,page:'clipboard',top:40,
+    data:{items:[items[0],items[3]],at:0,total:1}}})
+  assert.ok(!fallback.layers?.length)
+  assert.ok(fallback.body.some(op=>op.includes(' EB9F ')))
+  assert.doesNotMatch(fallback.body.join('\n'),/NaN|undefined/)
+})
