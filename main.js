@@ -44,9 +44,10 @@ function compact(p,idle,accent,dot,motion,root) {
     return slot
   }
   let label=p.text, color=p.color||accent, progress=p.value==null ? null : p.value/100
+  const lyrics=desk.settings.show==='{lyric}'
   if (kind==='media') {
     if (desk.settings.show==='{title}') label=p.title || label
-    else if (desk.settings.show==='{lyric}') label=p.lyric || label
+    else if (lyrics) label=p.lyric || p.title || label
   } else if (kind==='timer') {
     label=clock(p.left)
     color='#FFAC53'
@@ -90,6 +91,14 @@ function compact(p,idle,accent,dot,motion,root) {
     end-=42
     draw.push(['bold',end,0,42,h,12,'r',color,Math.round(progress*100)+'%'].join(' '))
   }
+  if (kind==='media' && lyrics && label) {
+    const width=Math.max(1,end-x), mid=Math.floor(h/2)
+    if (p.artist && h>=26) {
+      draw.push(['bold',x,mid-14,width,15,12,'l','fg',clean(label)].join(' '),
+                ['text',x,mid+1,width,12,10,'l','fg2',clean(p.artist)].join(' '))
+    } else draw.push(['bold',x,0,width,h,12.5,'l','fg',clean(label)].join(' '))
+    return slot
+  }
   const timed=kind==='watch' || kind==='timer'
   if (timed) label=label.replace(/^0(?=\d:)/,'')
   if (label) draw.push([timed?'bold':'text',x,0,Math.max(end-x,1),h,timed?12:12.5,'l',timed?color:'fg',clean(label)].join(' '))
@@ -99,13 +108,24 @@ function compact(p,idle,accent,dot,motion,root) {
 function shell(frame,s,accent) {
   const {surface:v,width:w}=s
   if (v.sensor) {
-    const width=v.sensor.w-20
-    frame.sensor=['rect 9 1 '+(width+2)+' 4 2 #00000057','rect 10 1.5 '+width+' 3 1.5 #BDC3CE']
+    const {w=120,h=6,stroke=3,opacity}=v.sensor
+    const width=w-20, y=(h-stroke)/2
+    const color=c=>opacity==null ? c : c.slice(0,7)+Math.round(opacity*255).toString(16).padStart(2,'0')
+    const line=(length,c)=>['rect',10,y,length,stroke,stroke/2,color(c)].join(' ')
+    frame.sensor=[]
+    if (opacity==null) frame.sensor.push(['rect',9,y-.5,width+2,stroke+1,(stroke+1)/2,'#00000057'].join(' '))
+    frame.sensor.push(line(width,'#BDC3CE'))
     const live=(v.parts||[]).filter(p=>p.kind!=='home' && !v.context?.passing)
     if (live.length) {
       const item=live[0]
       const progress=item.kind==='timer' ? (item.left??0)/Math.max(item.total??1,1) : item.progress ?? (item.value??100)/100
-      frame.sensor.push('rect 10 1.5 '+Math.max(4,width*Math.min(1,progress))+' 3 1.5 '+(item.color||accent))
+      const done=Math.max(4,width*Math.min(1,progress))
+      // A translucent fill over a translucent track would double the requested opacity.
+      if (opacity!=null) {
+        frame.sensor=[]
+        if (width>done) frame.sensor.push(['rect',10+done,y,width-done,stroke,stroke/2,color('#BDC3CE')].join(' '))
+      }
+      frame.sensor.push(line(done,item.color||accent))
     }
   }
   frame.context=[
@@ -179,6 +199,14 @@ function shell(frame,s,accent) {
     nav.push(['text',x,0,right-x-7,40,11.5,'r','#A6A8AE',v.battery.level+'%'].join(' '))
 }
 
+// Lift dark cover colors enough to keep the playback controls legible.
+function playbackColor(tone,accent) {
+  if (!/^#[0-9a-f]{6}$/i.test(tone)) return accent
+  const rgb=tone.slice(1).match(/../g).map(c=>parseInt(c,16))
+  const light=rgb[0]*.213+rgb[1]*.715+rgb[2]*.072
+  const lift=light<150 ? (150-light)/(255-light) : 0
+  return '#'+rgb.map(n=>Math.round(n+(255-n)*lift).toString(16).padStart(2,'0')).join('')
+}
 // Both snapshots describe their own endpoint. No per-frame JS or media paths.
 function artwork(rect,radius) {
   return {...rect,id:'album',source:'media.art',radius,follow:true,
@@ -366,6 +394,7 @@ function paint(s) {
         for (const pad of [7,5,3,1]) rect(18-pad,y,74+2*pad,74+pad/2,11+pad,tint+'17')
         frame.layers=[artwork(box(18,top+y,74,74),12)]
       }
+      if (d.sourceIcon && frame.layers) frame.layers.push({...box(73,top+y+55,18,18),source:'media.source'})
       hit(18,y,74,74,'player')
       const hint = d.lyricsPending == null || d.lyrics.length ? '' : d.lyricsPending
         ? tr('正在查找歌词…','Looking for lyrics…') : tr('暂无同步歌词','No synced lyrics')
@@ -373,10 +402,15 @@ function paint(s) {
       if (hint) text(right+4,y+25,w-right-20,24,12,'c',dim,hint)
       text(108,y,right-108,21,15,'l',ink,d.title,true)
       text(108,y+21,right-108,18,12,'l',dim,d.artist)
-      ;['E892',d.playing?'E769':'E768','E893','E767'].forEach((code,i)=>{
+      const tint=playbackColor(surface.tone,accent)
+      // Reserve the same space while paused so the buttons stay under the pointer.
+      const meter=d.meter && frame.layers
+      const step=meter ? Math.min(36,(right-129)/4) : 36
+      if (meter && d.playing) frame.layers.push({...box(103+step*4,top+y+46,19,20),source:'media.meter',color:tint})
+      ;['E892',d.playing?'E769':'E768','E893',d.muted?'E74F':'E767'].forEach((code,i)=>{
         const enabled = i===3 || d.transport?.[i]!==false
-        icon(108+i*36,y+47,18,code,!enabled ? '#686B73' : i===1 ? accent : ink)
-        if (enabled) hit(100+i*36,y+40,34,33,i===3 ? 'mute' : 'media.'+i)
+        icon(100+i*step+(step-18)/2,y+47,18,code,!enabled ? '#686B73' : i===1 ? tint : ink)
+        if (enabled) hit(100+i*step,y+40,step-2,33,i===3 ? 'mute' : 'media.'+i)
       })
       if (d.lyrics.length && d.line!=null && d.line<d.lyrics.length)
         rect(right+3,(height-24*d.lyrics.length)/2+d.line*24,w-right-17,24,10,accent+'16')
@@ -422,9 +456,16 @@ function paint(s) {
       break
     case 'audio': {
       button(16,0,78,30,d.muted ? tr('取消静音','Unmute') : tr('静音','Mute'),'mute',d.muted)
-      track(112,14,w-192,d.muted ? 0 : d.volume)
+      if (d.liveVolume) {
+        frame.layers=[
+          {...box(112,top+14,w-192,4),source:'audio.volume'},
+          {...box(w-74,top,55,30),source:'audio.percent'}
+        ]
+      } else {
+        track(112,14,w-192,d.muted ? 0 : d.volume)
+        text(w-74,0,55,30,12,'r',ink,Math.round(100*(d.volume||0))+'%')
+      }
       hit(112,2,w-192,28,'volume')
-      text(w-74,0,55,30,12,'r',ink,Math.round(100*(d.volume||0))+'%')
       if (d.headset) {
         const {name,battery:b} = d.headset
         const cells = [[tr('左耳','Left'),b.left],[tr('右耳','Right'),b.right],
