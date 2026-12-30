@@ -13,9 +13,15 @@
 - 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
 - 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
 
-早期 API 10 客户端仍可显示基本页面，预览、窗口规则和摘要需要配套的新版主程序。
+## 耳机电量与通知
 
-新版提供者需要 API 10。宿主支持 `opt_scene=1` 时，`main.js` 绘制展开内容。较早的 API 10 宿主使用自己的原生详情页。活动顺序、屏蔽项、插件画布和点击由 DeskGlaze 统一转发。旧客户端继续从原商店条目安装兼容包。
+本分支依赖 DeskGlaze 0.2.7 之后的插件 API 11 和新增的灵动岛接口。请先发布配套主程序，再发布插件。
+
+- 打开「蓝牙耳机电量」后，连接耳机时可在音量页查看电量。点击耳机提示也可进入音量页。「耳机与音箱切换」控制连接提示。
+- 检测到 AirPods 或 Beats 连接后，主程序会被动接收近距离蓝牙广播。左右耳和充电盒按 10% 档位显示，闪电表示充电中。开盖或取出耳机后才可能有读数。30 秒没有新广播会回退到系统电量，缺失值不显示。附近同系列设备可能影响匹配。
+- 开启「通知显示在岛上」后，可独立设置时长、手动关闭、悬停暂停、消息数量和辉光。堆叠时新消息在前，合并模式按会话到达顺序显示，依次播放模式逐条展示。点数量查看最近通知，点正文打开来源，点 × 只收起当前预览。
+
+活动顺序、屏蔽项、插件画布和点击由 DeskGlaze 统一转发。旧客户端继续从原商店条目安装兼容包。
 
 从旧版升级主程序后，如果岛上提示「查看插件更新」，点击后在插件详情里确认新增权限即可。请保留原来的 `island` 目录和配置，无需先卸载。新版首页使用系统强调色，并按系统设置显示一周的日期。
 
@@ -49,9 +55,9 @@ Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP t
 
 By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
-Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line always lets clicks through. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too. Earlier API 10 hosts keep basic page support.
+Version 2.0 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line always lets clicks through. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
 
-Requires plugin API 10. Hosts supporting `opt_scene=1` use the provider's own detail pages. Earlier API 10 hosts supply native pages. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
+Requires a DeskGlaze build after 0.2.7 with API 11 and the new island features. Release the host first. The audio page shows headset batteries, including nearby AirPods and Beats broadcasts while connected. Notifications support timed or manual dismissal, hover pause, grouping and stacking. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 
 The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, and readable KRC text in KuGou's configured lyric folder. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
 
