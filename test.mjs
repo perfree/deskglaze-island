@@ -49,9 +49,9 @@ test('indicator dimensions, opacity and bilingual settings survive a legacy fiel
   const p=provider('en')
   for(const key of ['set','set.en']) {
     const fields=manifest.split(/\r?\n/).filter(l=>l.startsWith(key+'='))
-    assert.ok(fields.length<=48)
+    assert.ok(fields.length<=64)
     for(const name of ['style','width','height','alpha']) {
-      assert.ok(fields.slice(32).some(l=>l.startsWith(key+'=line_'+name+' ')))
+      assert.ok(fields.slice(32,48).some(l=>l.startsWith(key+'=line_'+name+' ')))
       assert.ok(manifest.includes('opt_line_'+name+'={@line_'+name+'}'))
     }
   }
@@ -215,9 +215,10 @@ test('shared layers use provider coordinates, not hit bounds',()=>{
 
 test('existing controls remain accessible with a legacy 32-field host',()=>{
   const keys=manifest.split(/\r?\n/).filter(l=>l.startsWith('set=')).map(l=>l.slice(4).split('|')[0].trim())
-  assert.ok(keys.length<=48)
+  assert.ok(keys.length<=64)
   assert.equal(keys.length,new Set(keys).size)
   for(const k of ['hist','note','mic','clip','online','idle','press']) assert.ok(keys.slice(0,32).includes(k))
+  assert.ok(keys.indexOf('hist_img')>=48)
 })
 
 test('overview uses page indices, even with hidden tabs and urgent third-party cards',()=>{
@@ -320,8 +321,12 @@ test('headset cells retain zero and omit unknown values without moving output bi
   }
 })
 test('clipboard page renders image layers, dim subtitles, color swatches, two-line text and legacy items',()=>{
-  assert.match(manifest,/^set=hist \| .*文字和图片/m)
-  assert.match(manifest,/^set\.en=hist \| .*text and images/m)
+  assert.match(manifest,/^flash_hist_img=\{@hist_img\}$/m)
+  assert.match(manifest,/^set=hist \| 记录复制过的文字（只在内存里） \| switch 1$/m)
+  assert.match(manifest,/^set\.en=hist \| Remember copied text \(memory only\) \| switch 1$/m)
+  assert.match(manifest,/^set=hist_img \| .*图片.* \| switch 0$/m)
+  assert.match(manifest,/^set\.en=hist_img \| .*images.* \| switch 0$/m)
+  assert.match(manifest,/^when=hist_img:hist=1$/m)
   const items=[
     {index:0,image:true,w:1920,h:1080,label:'图片',dim:'1920 × 1080',text:'图片 · 1920 × 1080',pinned:true,transform:false},
     {index:1,text:'#0A84FF',color:'#0A84FF',lines:['#0A84FF'],pinned:false,transform:true},
