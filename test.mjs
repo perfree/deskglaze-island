@@ -27,6 +27,11 @@ test('fresh install defaults in both locales',()=>{
   assert.match(manifest,/^text=\{@show\}$/m)
   assert.match(manifest,/^lyrics=\{@online\}$/m)
   assert.match(manifest,/^flash_idle=\{@idle\}$/m)
+  for (const prefix of ['set','set.en']) {
+    const field=manifest.split(/\r?\n/).find(line=>line.startsWith(prefix+'=transition '))
+    assert.ok(field,prefix+' transition')
+    assert.deepEqual(field.split('|').at(-1).split(';').map(o=>o.split(':').at(-1).trim()),['classic','light'])
+  }
 })
 test('music follows mute and the audio slider uses live host layers when available',()=>{
   const p=provider('zh')
@@ -273,8 +278,42 @@ for (const lang of ['zh','en']) test(lang+' chrome, overflow and notification ic
 })
 
 
+test('light transitions use the same timing at both ends, including the indicator and alerts',()=>{
+  const p=provider('zh',{transition:'light'})
+  const base={chrome:1,motion:1,page:'home',top:40,data:pages.home}
+  const frames=[
+    p.paint({surface:base}),
+    p.paint({expanded:false,surface:{...base,context:{},sensor:{}}}),
+    p.paint({expanded:false,surface:{...base,context:{},alert:{kind:'message'}}})
+  ]
+  for (const {transition:t} of frames) {
+    assert.deepEqual([t.open.ms,t.close.ms,t.resize.ms,t.page.ms],[300,175,180,130])
+    assert.deepEqual([t.open.curve,t.close.curve,t.resize.curve,t.page.curve],['spring','out','out','out'])
+    assert.deepEqual([t.split,t.lift,t.blend],[0.36,-10,0.40])
+  }
+  assert.equal(p.paint({surface:{...base,motion:0}}).transition,undefined)
+})
+
+test('light transitions respect response speed and bounce while classic keeps its context timing',()=>{
+  const draw=(settings,context)=>provider('en',settings).paint({surface:{motion:1,context}}).transition
+  const relaxed={motion:'220,40,450,19'}
+  const quick=draw({transition:'light',bounce:'0'},{})
+  const slow=draw({...relaxed,transition:'light',bounce:'0'},{})
+  assert.equal(quick.open.curve,'out')
+  assert.equal(slow.open.curve,'out')
+  assert.equal(slow.lift,-10)
+  for (const key of ['open','close','resize','page']) assert.ok(slow[key].ms>quick[key].ms)
+  for (const transition of [undefined,'classic','unknown']) {
+    const normal=draw({transition})
+    const contextual=draw({...relaxed,transition},{})
+    assert.deepEqual([normal.resize.ms,normal.page.ms,normal.lift],[180,150,8])
+    assert.deepEqual([contextual.resize.ms,contextual.page.ms,contextual.lift],[285,220,6])
+  }
+})
+
 test('shared layers use provider coordinates, not hit bounds',()=>{
-  const p=provider('en',{look:'2'})
+  const settings={look:'2'}
+  const p=provider('en',settings)
   const slot={kind:'media',w:180,h:32,cover:true,meter:true,text:'Playing'}
   const surface={motion:1,chrome:1,top:40,header:36,page:'media',tone:'#AACCEE',parts:[slot]}
   const small=p.paint({expanded:false,surface})
@@ -300,6 +339,12 @@ test('shared layers use provider coordinates, not hit bounds',()=>{
   const notes=p.paint({surface:{...surface,page:'notifications',data:pages.notifications}})
   assert.equal(notes.layers[0].source,'notification.0')
   assert.equal(notes.controls[0].bind,'note.0')
+  settings.transition='light'
+  const expanded=p.paint({surface:{...surface,data:pages.media}})
+  assert.deepEqual(expanded.controls,big.controls)
+  assert.deepEqual(expanded.layers,big.layers)
+  assert.deepEqual(p.paint({expanded:false,surface}).layers,small.layers)
+  assert.equal(expanded.transition.open.ms,300)
 })
 
 test('existing controls remain accessible with a legacy 32-field host',()=>{

@@ -6,6 +6,8 @@
 
 默认贴住屏幕上沿。鼠标停在细线上直接展开，移出收起。点击齿轮可改为悬停预览后单击展开，或只响应单击。
 
+在插件设置的「动效风格」中选择「轻弹」，展开时内容从下方浮入，收起和换页更快。默认使用「经典」。两种风格都可通过「响应速度」调整节奏，关闭「弹性动画」可取消展开时的回弹。
+
 音乐默认显示歌名和歌手。在「音乐显示」中选择「歌词」即可在收起时看歌词。纯黑外观使用不透明背景，半透明外观可单独选择。进度条边的锁表示播放器不支持跳转，没有时长时只显示已播放时间。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
 
 以下选项需要同时更新主程序和插件。
@@ -54,7 +56,7 @@ DeskGlaze 0.2.8 可继续使用。主程序没有提供封面色时，音柱使�
 
 支持 `surface.chrome=1` 时，这个插件负责收起态、小圆点、页签、右键菜单和提醒布局。通知图标由宿主按序号绘制。点「全部活动」可以找到被折叠的插件。
 
-支持 `surface.motion=1` 时，插件用 `frame.transition` 定义开合时长和缓动曲线，用同名图层连接收起与展开时的封面位置。修改 `main.js` 的 `presentation` 和 `artwork` 即可调整动画。通知图标、音量柱和封面按权限由宿主提供，逐帧绘制无需调用脚本。
+支持 `surface.motion=1` 时，插件用 `frame.transition` 定义开合时长和缓动曲线，用同名图层连接收起与展开时的封面位置。修改 `main.js` 的 `transition` 和 `artwork` 即可调整动画。通知图标、音量柱和封面按权限由宿主提供，逐帧绘制无需调用脚本。
 
 ## 音乐播放器
 
@@ -96,6 +98,8 @@ Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP t
 
 By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Choose **Lyrics** under **Music shows** for lyrics in the compact view. Black uses a fully opaque background. A lock next to the progress bar means seeking is unavailable. If the player omits the duration, only elapsed time appears. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
+Choose **Light** under **Motion style** to bring content up from below and speed up closing and page changes. **Classic** is the default. Both styles follow **Response**. Turn off **Springy animation** to open without a bounce.
+
 Version 2.1 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line lets clicks through by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
 
 DeskGlaze 0.2.8 keeps the original text history. On hosts with image history, enable text history first, then turn on **Also remember copied images** to keep screenshots and copied image data in memory. This option is off by default. Copying an image file in File Explorer does not add it to image history. If the host supports Win+V, press 1–6 to select an item on the current page. With direct paste enabled, Shift-click to copy only.
@@ -114,4 +118,4 @@ Use Node.js 22 to run `node --test` and `node tools/package.mjs`. See the [plugi
 
 If you see **View plugin update** after upgrading DeskGlaze, follow that link and review the new permissions. Keep your existing `island` folder and settings. The home page follows the accent color and first day of the week.
 
-On hosts with `surface.motion=1`, edit `presentation` and `artwork` in `main.js` to change timing, easing and shared layers. The host interpolates the two layouts locally and supplies notification icons, levels and album art subject to permissions. No script timer is needed.
+On hosts with `surface.motion=1`, edit `transition` and `artwork` in `main.js` to change timing, easing and shared layers. The host interpolates the two layouts locally and supplies notification icons, levels and album art subject to permissions. No script timer is needed.

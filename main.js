@@ -239,26 +239,40 @@ function artwork(rect,radius) {
   return {...rect,id:'album',source:'media.art',radius,follow:true,
     draw:['rect 0 0 24 24 5 #353945','icon 6 6 12 E8D6 #F1F3FA']}
 }
-function presentation(frame,s) {
-  const v=s.surface
-  if (v?.motion!==1) return
+function transition(context) {
   const slow=desk.settings.motion==='220,40,450,19'
-  const spring=desk.settings.bounce!=='0'
-  frame.transition={
-    open:{ms:slow?380:270,curve:spring?'spring':'out'},
+  const openCurve=desk.settings.bounce==='0'?'out':'spring'
+  if (desk.settings.transition==='light') {
+    // A negative lift brings the new content up from below as the island opens.
+    return {
+      open:{ms:slow?410:300,curve:openCurve},
+      close:{ms:slow?255:175,curve:'out'},
+      resize:{ms:slow?245:180,curve:'out'},
+      page:{ms:slow?185:130,curve:'out'},
+      split:0.36,lift:-10,blend:0.40
+    }
+  }
+  const classic={
+    open:{ms:slow?380:270,curve:openCurve},
     close:{ms:slow?320:215,curve:'out'},
     resize:{ms:slow?280:180,curve:'out'},
     page:{ms:slow?210:150,curve:'out'},
     split:0.42,lift:8,blend:0.34
   }
+  if (context) {
+    classic.resize.ms=slow?285:205
+    classic.page.ms=slow?220:165
+    classic.lift=6
+  }
+  return classic
+}
+function presentation(frame,s) {
+  const v=s.surface
+  if (v?.motion!==1) return
+  frame.transition=transition(v.context)
   frame.bg='#000000'
   frame.opacity=1
   frame.blend=true
-  if (v.context) {
-    frame.transition.resize.ms=slow?285:205
-    frame.transition.page.ms=slow?220:165
-    frame.transition.lift=6
-  }
   if (desk.settings.look==='1') {
     frame.bg='#16161A'
     frame.opacity=0.74
