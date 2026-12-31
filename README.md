@@ -6,7 +6,7 @@
 
 默认贴住屏幕上沿。鼠标停在细线上直接展开，移出收起。点击齿轮可改为悬停预览后单击展开，或只响应单击。
 
-音乐默认显示歌名和歌手。在「音乐显示」中选择「歌词和歌手（双行）」即可在收起时看歌词。纯黑外观使用不透明背景，半透明外观可单独选择。进度条边的锁表示播放器不支持跳转，没有时长时只显示已播放时间。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
+音乐默认显示歌名和歌手。在「音乐显示」中选择「歌词」即可在收起时看歌词。纯黑外观使用不透明背景，半透明外观可单独选择。进度条边的锁表示播放器不支持跳转，没有时长时只显示已播放时间。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
 
 - 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
 - 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线默认不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
@@ -26,7 +26,11 @@
 
 在插件设置中拖动滑块调整细线长度和粗细。样式可选自动、灰白、纯黑、半透明、强调色或跟随封面颜色。选择「灰白」后，音乐播放期间细线也保持灰白色。输入 0–100 可指定不透明度，留空使用样式默认值。全屏时默认允许鼠标穿透。需要在全屏时展开，可在插件设置中打开「全屏时允许鼠标唤出灵动岛」，然后移到屏幕顶边中央。全屏时仍不弹出通知。
 
-选择「歌词和歌手（双行）」后，上行加粗显示当前歌词，没有歌词时显示歌名。下行显示歌手，宽度不会随歌词变化。点击收起或展开状态下的封面可切回播放器。展开时，封面旁显示可用的播放来源图标，播放按钮、当前歌词、进度条和收起或展开时的律动音柱都使用封面配色。关闭「跳动动画」可隐藏音柱。
+在「音乐显示」中选择「歌词」后，默认分两行显示歌词和歌手。没有歌词时显示歌名，胶囊宽度不随歌词变化。
+
+DeskGlaze 0.2.9 及以上版本可在插件设置底部的「歌词样式」选择「仅歌词（单行）」或「歌词和歌手（一行）」。同行时歌手靠右显示，歌词过长时自动隐藏歌手。开启「歌词滚动与进度高亮」后，只有歌词随播放进度移动。DeskGlaze 0.2.8 沿用双行布局。
+
+点击收起或展开状态下的封面可切回播放器。展开时，封面旁显示可用的播放来源图标，播放按钮、当前歌词、进度条和收起或展开时的律动音柱都使用封面配色。关闭「跳动动画」可隐藏音柱。
 
 DeskGlaze 0.2.8 可继续使用。主程序没有提供封面色时，音柱使用强调色。全屏灰白细线、逐字歌词取色和截图时长设置需要配套的新版主程序。音乐页的静音按钮随系统状态切换图标，音量页的滑块与百分比由主程序实时绘制。
 
@@ -72,11 +76,13 @@ Set the first two slots to **Clock** and **Weekday** for a time-only view with t
 
 Update both DeskGlaze and the plugin for these controls. Adjust the indicator length and thickness with the sliders. Choose a style and leave opacity blank for its default, or enter a value from 0 to 100. Full-screen input passes through by default. You can enable mouse activation at the top center of the screen in the island settings.
 
-Choose **Lyrics and artist (two lines)** for a steady width and a bold lyric or title above the artist. Click the cover to switch to the player. The expanded view shows the source icon when available. Playback controls and moving bars use the cover color. The mute icon follows system audio, and the host draws the volume slider and percentage while you drag.
+Select **Lyrics** under **Music shows** to see the current line or the track title above the artist. DeskGlaze 0.2.8 keeps this layout. On DeskGlaze 0.2.9 or later, **Lyric style** at the bottom of the plugin settings also offers **Lyrics only** and **Lyrics and artist inline**. The artist stays on the right if the line fits. Longer lines use the full width. Scrolling and highlighting affect only the lyric.
+
+Click the cover to switch to the player. The expanded view shows the source icon when available. Playback controls and moving bars use the cover color. The mute icon follows system audio, and the host draws the volume slider and percentage while you drag.
 
 Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
 
-By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Choose **Lyrics and artist (two lines)** under **Music shows** for lyrics in the compact view. Black uses a fully opaque background. A lock next to the progress bar means seeking is unavailable. If the player omits the duration, only elapsed time appears. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
+By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Choose **Lyrics** under **Music shows** for lyrics in the compact view. Black uses a fully opaque background. A lock next to the progress bar means seeking is unavailable. If the player omits the duration, only elapsed time appears. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
 Version 2.1 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line lets clicks through by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
 

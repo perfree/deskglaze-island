@@ -26,6 +26,18 @@ const pageInfo = {
 const symbol = p => p.icon && p.icon!=='0' ? p.icon : pageInfo[p.kind]?.[0] || 'EA86'
 const box = (x,y,w,h) => ({x,y,w,h})
 
+// The canvas has no text measurement API. Leave some room for wide Latin glyphs
+// and keep the two text boxes separate even when the font differs.
+function lineWidth(text,size) {
+  let em=0
+  for (const c of text) {
+    if (' ilI.,!\'|'.includes(c)) em+=.35
+    else if (c.charCodeAt(0)>255 || 'MWmw@%'.includes(c)) em+=1
+    else em+=.65
+  }
+  return Math.ceil(em*size)+2
+}
+
 function compact(p,idle,accent,dot,motion,root,tone) {
   const {w,h,kind}=p
   const draw=[], slot={draw}
@@ -96,10 +108,21 @@ function compact(p,idle,accent,dot,motion,root,tone) {
   }
   if (kind==='media' && lyrics && label) {
     const width=Math.max(1,end-x), mid=Math.floor(h/2)
-    if (p.artist && h>=26) {
-      draw.push(['bold',x,mid-14,width,15,12,'l','fg',clean(label)].join(' '),
-                ['text',x,mid+1,width,12,10,'l','fg2',clean(p.artist)].join(' '))
-    } else draw.push(['bold',x,0,width,h,12.5,'l','fg',clean(label)].join(' '))
+    const style=desk.settings.lyricstyle, text=clean(label), artist=clean(p.artist).trim()
+    // The host highlights only the first bold, left-aligned lyric. Keep the
+    // artist in a separate command so it stays fixed during playback.
+    if (artist && style!=='1' && style!=='3' && h>=26) {
+      draw.push(['bold',x,mid-14,width,15,12,'l','fg',text].join(' '),
+                ['text',x,mid+1,width,12,10,'l','fg2',artist].join(' '))
+    } else {
+      let aw=0
+      if (style==='3' && artist) {
+        const reserve=Math.min(Math.floor(width*.4),lineWidth(artist,10))
+        if (lineWidth(text,12.5)+6+reserve<=width) aw=reserve
+      }
+      draw.push(['bold',x,0,aw ? width-aw-6 : width,h,12.5,'l','fg',text].join(' '))
+      if (aw) draw.push(['text',end-aw,0,aw,h,10,'r','fg2',artist].join(' '))
+    }
     return slot
   }
   const timed=kind==='watch' || kind==='timer'

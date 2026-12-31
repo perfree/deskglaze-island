@@ -94,6 +94,47 @@ test('compact lyrics use a bold title fallback and a separate artist row',()=>{
     assert.equal(f.layers[0].source,'media.art')
   }
 })
+test('lyric styles use the host lyric mode and preserve the original settings on 0.2.8',()=>{
+  assert.match(manifest,/^opt_music=\{@show\}$/m)
+  assert.match(manifest,/^when=lyricstyle:show=\{lyric\}$/m)
+  for (const prefix of ['set','set.en']) {
+    const fields=manifest.split(/\r?\n/).filter(l=>l.startsWith(prefix+'='))
+    const field=key=>fields.find(l=>l.startsWith(prefix+'='+key+' '))
+    const options=key=>field(key).split('|').at(-1).split(';').map(o=>o.split(':').at(-1))
+    assert.deepEqual(options('show'),['{music}','{lyric}','{title}'])
+    assert.deepEqual(options('lyricstyle'),['2','1','3'])
+    assert.ok(fields.indexOf(field('lyricstyle'))>=48)
+  }
+})
+test('one-line lyrics keep the first bold command and use all available space when necessary',()=>{
+  const part={kind:'media',w:220,h:32,cover:true,meter:true,title:'Track',lyric:'短句',artist:'Singer',musicDisplay:'{lyric}'}
+  const render=(lyricstyle,options={})=>{
+    const p=provider('zh',{show:'{music}',lyricstyle})
+    return p.paint({expanded:false,surface:{chrome:1,motion:1,page:'media',parts:[{...part,...options}]}}).parts[0]
+  }
+  const single=render('1')
+  assert.deepEqual([...single.draw],['bold 33 0 151 32 12.5 l fg 短句'])
+  assert.equal(single.layers[0].source,'media.meter')
+  assert.deepEqual([...render('3',{artist:''}).draw],[...single.draw])
+  assert.deepEqual([...render('1',{lyric:null}).draw],['bold 33 0 151 32 12.5 l fg Track'])
+  for (const lyric of ['很长的一句歌词'.repeat(3),'W'.repeat(12),'🎵'.repeat(13)]) {
+    assert.deepEqual([...render('3',{lyric}).draw],['bold 33 0 151 32 12.5 l fg '+lyric])
+  }
+  for (const h of [24,28,32]) {
+    const [line,artist]=render('3',{h,artist:'歌手;Name'}).draw
+    assert.ok(line.endsWith(' '+h+' 12.5 l fg 短句'))
+    assert.ok(artist.endsWith(' '+h+' 10 r fg2 歌手 Name'))
+    const [left,y,lw]=line.split(' ').slice(1,4).map(Number)
+    const [right,ay,aw]=artist.split(' ').slice(1,4).map(Number)
+    assert.equal(y,0)
+    assert.equal(ay,0)
+    assert.equal(left+lw+6,right)
+    assert.equal(right+aw,part.w-36)
+  }
+  assert.deepEqual([...render('2').draw],[...render(undefined).draw])
+  assert.deepEqual([...render('2',{h:24}).draw],[...render('1',{h:24}).draw])
+  assert.deepEqual([...render('3',{musicDisplay:'{title}'}).draw],['text 33 0 151 32 12.5 l fg Track'])
+})
 test('expanded playback shows source and a cover-tinted live meter clear of all buttons',()=>{
   const p=provider('en')
   for(const width of [440,520,720]){
