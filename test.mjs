@@ -263,12 +263,35 @@ test('overview uses page indices, even with hidden tabs and urgent third-party c
     assert.equal(p.paint({width,surface:{...surface,overview:undefined}}).bodyHeight,130)
   }
 })
+test('black stays opaque through repeated indicator transitions, translucent stays optional',()=>{
+  for(const [look,opacity] of [['0',1],['1',0.74],['2',1]]){
+    const p=provider('zh',{look})
+    for(let i=0;i<20;i++) for(const expanded of [false,true]){
+      const f=p.paint({expanded,surface:{motion:1,chrome:1,parts:[],top:40,page:'media',
+        sensor:expanded?undefined:{w:120,h:6},data:pages.media}})
+      assert.equal(f.opacity,opacity)
+    }
+  }
+})
+test('compact lyrics follow the mode used for host measurement after reload',()=>{
+  const p=provider('zh',{show:'{music}'})
+  const part={kind:'media',w:180,h:32,title:'Song',artist:'Artist',text:'Song',lyric:'Line',musicDisplay:'{lyric}'}
+  const f=p.paint({expanded:false,surface:{chrome:1,motion:1,parts:[part],page:'media'}})
+  assert.ok(f.parts[0].draw.some(line=>line.endsWith(' Line')))
+})
 test('media only binds available transport commands and real timelines',()=>{
   const p=provider('en')
   const controls=data=>p.paint({surface:{top:40,page:'media',data:{...pages.media,...data}}}).controls.map(c=>c.bind)
   const live=controls({transport:[false,true,false],duration:0})
   assert.ok(live.includes('media.1') && live.includes('mute'))
   assert.ok(!live.includes('media.0') && !live.includes('media.2') && !live.includes('seek'))
+  assert.ok(!controls({seek:false,duration:210}).includes('seek'))
+  const locked=p.paint({surface:{top:40,page:'media',data:{...pages.media,seek:false}}})
+  const lock=locked.body.find(op=>op.includes(' E72E ')).split(' ')
+  const track=locked.body.find(op=>op.startsWith('rect 78 ')).split(' ')
+  assert.ok(Number(track[1])+Number(track[3]) < Number(lock[1]))
+  const unavailable=p.paint({surface:{top:40,page:'media',data:{...pages.media,duration:0}}})
+  assert.match(unavailable.body.join(' '),/Duration unavailable/)
   const legacy=controls({})
   assert.ok(['media.0','media.1','media.2','seek'].every(k=>legacy.includes(k)))
 })
@@ -278,6 +301,7 @@ test('timed words replace only the active row on a capable host',()=>{
     ...pages.media,wordLine,line,lyrics:['before-row','active-row','after-row']}}})
   const f=draw(1,true)
   const layer=f.layers.find(l=>l.source==='media.words')
+  assert.equal(layer.color,'#94CFFF')
   assert.ok(layer && layer.x>=0 && layer.x+layer.w<=440 && layer.y>=40 && layer.y+layer.h<=40+f.bodyHeight)
   assert.match(f.body.join(' '),/before-row.*after-row/)
   assert.doesNotMatch(f.body.join(' '),/active-row/)

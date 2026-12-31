@@ -45,9 +45,11 @@ function compact(p,idle,accent,dot,motion,root) {
     return slot
   }
   let label=p.text, color=p.color||accent, progress=p.value==null ? null : p.value/100
-  const lyrics=desk.settings.show==='{lyric}'
+  // The host measures the slot with the resolved opt_music setting, even during a provider reload.
+  const display=p.musicDisplay || desk.settings.show
+  const lyrics=display==='{lyric}'
   if (kind==='media') {
-    if (desk.settings.show==='{title}') label=p.title || label
+    if (display==='{title}') label=p.title || label
     else if (lyrics) label=p.lyric || p.title || label
   } else if (kind==='timer') {
     label=clock(p.left)
@@ -226,7 +228,7 @@ function presentation(frame,s) {
     split:0.42,lift:8,blend:0.34
   }
   frame.bg='#000000'
-  frame.opacity=0.97
+  frame.opacity=1
   frame.blend=true
   if (v.context) {
     frame.transition.resize.ms=slow?285:205
@@ -418,15 +420,20 @@ function paint(s) {
       d.lyrics.forEach((l,i)=>{
         const rowY=(height-24*d.lyrics.length)/2+i*24
         if (i===d.line && d.wordLine && surface.motion===1) {
-          frame.layers.push({...box(right+4,top+rowY,w-right-20,24),source:'media.words'})
+          frame.layers.push({...box(right+4,top+rowY,w-right-20,24),source:'media.words',color:accent})
         } else {
           text(right+4,rowY,w-right-20,24,i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line)
         }
       })
       text(16,height+2,60,22,11,'l',dim,clock(d.position))
-      text(w-76,height+2,60,22,11,'r',dim,d.duration>0 ? clock(d.duration) : '--:--')
-      track(78,height+11,w-156,d.duration>0 ? d.position/d.duration : 0)
-      if (d.seek && d.duration>0) hit(78,height,w-156,25,'seek')
+      if (d.duration>0) {
+        text(w-76,height+2,60,22,11,'r',dim,clock(d.duration))
+        track(78,height+11,w-(d.seek ? 156 : 178),d.position/d.duration)
+        if (d.seek) hit(78,height,w-156,25,'seek')
+        else icon(w-96,height+7,12,'E72E',dim)
+      } else {
+        text(78,height+2,w-94,22,11,'r',dim,tr('播放器未提供时长','Duration unavailable'))
+      }
       break
     }
     case 'timer':

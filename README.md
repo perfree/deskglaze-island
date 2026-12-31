@@ -6,7 +6,7 @@
 
 默认贴住屏幕上沿。鼠标停在细线上直接展开，移出收起。点击齿轮可改为悬停预览后单击展开，或只响应单击。
 
-音乐默认显示歌名和歌手。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
+音乐默认显示歌名和歌手。在「音乐显示」中选择「歌词和歌手（双行）」即可在收起时看歌词。纯黑外观使用不透明背景，半透明外观可单独选择。进度条边的锁表示播放器不支持跳转，没有时长时只显示已播放时间。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
 
 - 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
 - 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线默认不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
@@ -73,7 +73,7 @@ Choose **Lyrics and artist (two lines)** for a steady width and a bold lyric or 
 
 Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP to `%APPDATA%\DeskGlaze\plugins\island`. Reload, enable it and select it in plugin details. **Always visible** defaults to off. The island collapses to a thin line when idle.
 
-By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
+By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Choose **Lyrics and artist (two lines)** under **Music shows** for lyrics in the compact view. Black uses a fully opaque background. A lock next to the progress bar means seeking is unavailable. If the player omits the duration, only elapsed time appears. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
 Version 2.1 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line lets clicks through by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
 
