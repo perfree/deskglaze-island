@@ -58,11 +58,11 @@ DeskGlaze 0.2.8 可继续使用。主程序没有提供封面色时，音柱使�
 
 ## 音乐播放器
 
-新版宿主通过 Windows 系统媒体会话读取播放信息，优先显示正在播放的应用。支持识别汽水音乐、网易云音乐、QQ 音乐、酷狗音乐、波点音乐、Apple Music、Cloudy、Spotify 和酷我音乐。播放器需要向 Windows 提供媒体会话，部分应用需先在播放器中开启系统媒体控制。点击封面可切回已打开的播放器窗口。灰色按钮表示当前会话未提供该操作。
+新版宿主通过 Windows 系统媒体会话读取播放信息，优先显示正在播放的应用。支持识别汽水音乐、网易云音乐、QQ 音乐、酷狗音乐、波点音乐、Apple Music、Cloudy、Spotify、Lilt 和酷我音乐。播放器需要向 Windows 提供媒体会话，部分应用需先在播放器中开启系统媒体控制。点击封面可切回已打开的播放器窗口。灰色按钮表示当前会话未提供该操作。
 
 在配套新版主程序上，打开「联网查歌词」后，播放汽水音乐时会优先尝试原生逐字歌词。主程序只读本机汽水音乐的播放队列，将曲目编号发送到汽水音乐公开的曲目信息接口，并在本地缓存歌词。展开音乐页，当前行会按字高亮，长句自动滚动。没有逐字数据时沿用普通同步歌词。可关闭「联网查歌词」来停用此适配。
 
-在配套新版主程序上，网易云音乐会按歌曲编号查询 YRC，兼容旧版 klyric。QQ 音乐使用本机已有的 QRC 歌词时间。酷狗音乐会在 KuGou.ini 的 LyricPath 下按歌手和歌名匹配可读的 KRC 文本，不支持加密 KRC。缺少逐字时间时仍按行显示，时间点不会由字数估算。
+在配套新版主程序上，网易云音乐会按歌曲编号查询 YRC，兼容旧版 klyric。QQ 音乐使用本机已有的 QRC 歌词时间。酷狗音乐会在 KuGou.ini 的 LyricPath 下按歌手和歌名匹配可读的 KRC 文本，不支持加密 KRC。Lilt 会读取它缓存目录里的歌词（QRC 逐字歌词或普通 LRC）：缓存位置取自 Lilt 的 settings.json 的 cacheDir，未设置时为 %LOCALAPPDATA%\Lilt\songs\lyrics，关闭「联网查歌词」时也可使用。缺少逐字时间时仍按行显示，时间点不会由字数估算。
 
 也可将 UTF-8 文本格式的 .yrc、.qrc、.krc 放到下方目录，分别供网易云、QQ 音乐和酷狗使用，命名方式与 LRC 相同。
 
@@ -102,7 +102,7 @@ DeskGlaze 0.2.8 keeps the original text history. On hosts with image history, en
 
 Requires DeskGlaze 0.2.8 or later with API 11. Update the app before the plugin. The audio page shows headset batteries, including nearby AirPods and Beats broadcasts while connected. Notifications support timed or manual dismissal, hover pause, grouping and stacking. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 
-The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, and readable KRC text in KuGou's configured lyric folder. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
+The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, readable KRC text in KuGou's configured lyric folder, and Lilt's cached lyrics (QRC word timing or plain LRC). Lilt's cache is read from `<cacheDir>\Lilt\songs\lyrics` when `cacheDir` is set in Lilt's `settings.json`, otherwise from `%LOCALAPPDATA%\Lilt\songs\lyrics`, even with online lyrics turned off. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
 
 With online lyrics enabled, the updated host reads the local Soda Music queue, matches the playing track, and uses its numeric ID to request timed text from Soda Music. The expanded view highlights words as they are sung. Lyrics are cached locally. Turn off online lyrics to disable this integration.
 
