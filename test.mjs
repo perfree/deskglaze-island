@@ -59,6 +59,30 @@ test('indicator dimensions, opacity and bilingual settings survive a legacy fiel
   const f=p.paint({expanded:false,surface})
   assert.match(f.sensor[0],/^rect 10 1.5 200 8 4 #[0-9A-Fa-f]{6}80$/)
 })
+test('gray indicator stays neutral during playback, automatic still shows activity',()=>{
+  assert.equal(manifest.match(/:gray;/g)?.length,2)
+  const surface={chrome:1,sensor:{w:160,opacity:.5},page:'media',accent:'#FF7766',parts:[{kind:'media',w:150,h:32}]}
+  const draw=line_style=>provider('en',{line_style}).paint({expanded:false,surface}).sensor
+  assert.match(draw('gray').join(' '),/#BDC3CE80$/)
+  assert.match(draw('auto').join(' '),/#FF776680$/)
+})
+test('artwork fills the activity dot and all playback colors follow the same legible tint',()=>{
+  const p=provider('zh')
+  const media={kind:'media',w:180,h:32,cover:true,meter:true}
+  const surface={chrome:1,motion:1,page:'media',accent:'#999999',tone:'#140902',parts:[media],dots:[{...media,w:24,h:24}]}
+  const compact=p.paint({expanded:false,surface})
+  const dot=compact.dots[0].layers[0]
+  assert.deepEqual([dot.x,dot.y,dot.w,dot.h,dot.radius],[0,0,24,24,12])
+  const tint=compact.parts[0].layers[0].color
+  assert.notEqual(tint,surface.accent)
+  const draw=wordLine=>p.paint({surface:{...surface,top:40,data:{...pages.media,wordLine,playing:true,meter:true,
+    position:10,duration:20,line:0,lyrics:['singing']}}})
+  const f=draw(false)
+  assert.ok(f.body.some(op=>op.endsWith(tint+' singing')))
+  assert.ok(f.body.some(op=>op.startsWith('rect 78 ') && op.endsWith(tint)))
+  assert.equal(f.layers.find(l=>l.source==='media.meter').color,tint)
+  assert.equal(draw(true).layers.find(l=>l.source==='media.words').color,tint)
+})
 test('compact lyrics use a bold title fallback and a separate artist row',()=>{
   const p=provider('zh',{show:'{lyric}'})
   const part={kind:'media',w:230,h:32,cover:true,meter:true,title:'Title',artist:'Singer',text:'Title - Singer'}

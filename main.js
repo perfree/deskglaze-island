@@ -26,7 +26,7 @@ const pageInfo = {
 const symbol = p => p.icon && p.icon!=='0' ? p.icon : pageInfo[p.kind]?.[0] || 'EA86'
 const box = (x,y,w,h) => ({x,y,w,h})
 
-function compact(p,idle,accent,dot,motion,root) {
+function compact(p,idle,accent,dot,motion,root,tone) {
   const {w,h,kind}=p
   const draw=[], slot={draw}
   if (!dot && p.canvas) return slot
@@ -70,9 +70,9 @@ function compact(p,idle,accent,dot,motion,root) {
   const leading=dot || kind!=='activity' || (p.icon && p.icon!=='0') || progress!=null
   const radius=dot ? 8 : Math.min(10,cy-4)
   if (kind==='media' && p.cover) {
-    const size=dot ? 18 : h-8
+    const size=dot ? Math.min(w,h) : h-8
     const rect=box(cx-size/2,cy-size/2,size,size)
-    if (motion) (root || slot).layers=[artwork(rect,size/4)]
+    if (motion) (root || slot).layers=[artwork(rect,dot ? size/2 : size/4)]
     else slot.cover=rect
   } else if (progress!=null && progress>=0) {
     draw.push('ring '+cx+' '+cy+' '+radius+' 2.3 1 #FFFFFF30',
@@ -88,7 +88,7 @@ function compact(p,idle,accent,dot,motion,root) {
   if (kind==='media' && p.meter) {
     end=w-36
     const rect=box(w-30,h*.23,19,h*.54)
-    if (motion) (slot.layers ||= []).push({...rect,source:'media.meter'})
+    if (motion) (slot.layers ||= []).push({...rect,source:'media.meter',color:playbackColor(p.tone || tone,accent)})
     else slot.meter=rect
   } else if (kind==='jobs' && progress>=0) {
     end-=42
@@ -119,7 +119,7 @@ function shell(frame,s,accent) {
     if (opacity==null) frame.sensor.push(['rect',9,y-.5,width+2,stroke+1,(stroke+1)/2,'#00000057'].join(' '))
     frame.sensor.push(line(width,'#BDC3CE'))
     const live=(v.parts||[]).filter(p=>p.kind!=='home' && !v.context?.passing)
-    if (live.length) {
+    if (live.length && desk.settings.line_style!=='gray') {
       const item=live[0]
       const progress=item.kind==='timer' ? (item.left??0)/Math.max(item.total??1,1) : item.progress ?? (item.value??100)/100
       const done=Math.max(4,width*Math.min(1,progress))
@@ -168,7 +168,7 @@ function shell(frame,s,accent) {
     // Only one compact slot shares the island origin. Side slots and dots stay local.
     const motion=v.motion===1
     const root=v.parts?.length===1 && !v.alert && !v.sensor ? frame : null
-    frame.parts=(v.parts||[]).map(p=>compact(p,v.idle,accent,false,motion,root))
+    frame.parts=(v.parts||[]).map(p=>compact(p,v.idle,accent,false,motion,root,v.tone))
     frame.dots=(v.dots||[]).map(p=>compact(p,v.idle,accent,true,motion))
     return
   }
@@ -265,9 +265,9 @@ function paint(s) {
     const bw = (width - 5*(items.length-1))/items.length
     items.forEach(([label,bind,on],i) => button(x+(bw+5)*i,y,bw,height,label,bind,on))
   }
-  function track(x,y,width,value) {
+  function track(x,y,width,value,color=accent) {
     rect(x,y,width,4,2,'#FFFFFF32')
-    if (value > 0) rect(x,y,width*Math.min(value,1),4,2,accent)
+    if (value > 0) rect(x,y,width*Math.min(value,1),4,2,color)
   }
   function pager(y) {
     if (!(data.total > 1)) return
@@ -416,19 +416,19 @@ function paint(s) {
         if (enabled) hit(100+i*step,y+40,step-2,33,i===3 ? 'mute' : 'media.'+i)
       })
       if (d.lyrics.length && d.line!=null && d.line<d.lyrics.length)
-        rect(right+3,(height-24*d.lyrics.length)/2+d.line*24,w-right-17,24,10,accent+'16')
+        rect(right+3,(height-24*d.lyrics.length)/2+d.line*24,w-right-17,24,10,tint+'16')
       d.lyrics.forEach((l,i)=>{
         const rowY=(height-24*d.lyrics.length)/2+i*24
         if (i===d.line && d.wordLine && surface.motion===1) {
-          frame.layers.push({...box(right+4,top+rowY,w-right-20,24),source:'media.words',color:accent})
+          frame.layers.push({...box(right+4,top+rowY,w-right-20,24),source:'media.words',color:tint})
         } else {
-          text(right+4,rowY,w-right-20,24,i===d.line ? 14 : 12,'c',i===d.line ? accent : dim,l,i===d.line)
+          text(right+4,rowY,w-right-20,24,i===d.line ? 14 : 12,'c',i===d.line ? tint : dim,l,i===d.line)
         }
       })
       text(16,height+2,60,22,11,'l',dim,clock(d.position))
       if (d.duration>0) {
         text(w-76,height+2,60,22,11,'r',dim,clock(d.duration))
-        track(78,height+11,w-(d.seek ? 156 : 178),d.position/d.duration)
+        track(78,height+11,w-(d.seek ? 156 : 178),d.position/d.duration,tint)
         if (d.seek) hit(78,height,w-156,25,'seek')
         else icon(w-96,height+7,12,'E72E',dim)
       } else {
