@@ -583,6 +583,11 @@ function paint(s) {
         const row = Math.floor(i/2), y = 50*row, width = (w-32)/2, x = 16+(i%2)*width, cw = width-4
         rect(x,y,cw,46,11,c.pinned?accent+'22':'#FFFFFF0F')
         hit(x,y,cw,46,'copy.'+c.index)
+        const badge = d.winv ? 23 : 0
+        if (badge) {
+          rect(x+6,y+14,17,17,5,'#FFFFFF1A')
+          text(x+6,y+14,17,17,10.5,'c',dim,String(i+1),true)
+        }
         const tools = [['×','remove'],[c.pinned ? '◆':'◇','pin']]
         if (c.transform) tools.push(['↗','transform'])
         const toolW = 22*tools.length + 6
@@ -592,7 +597,7 @@ function paint(s) {
           hit(tx,y,22,46,k+'.'+c.index)
         })
         if (c.image) {
-          const thumbW = cw < 210 ? 60 : 68, thumbH = 38, thumbX = x+5, thumbY = y+4
+          const thumbW = Math.min(68, Math.max(38, cw-toolW-badge-88)), thumbH = 38, thumbX = x+5+badge, thumbY = y+4
           if (surface.motion===1) {
             ;(frame.layers ||= []).push({
               ...box(thumbX,top+thumbY,thumbW,thumbH),
@@ -603,12 +608,12 @@ function paint(s) {
             rect(thumbX,thumbY,thumbW,thumbH,7,'#2A2D36')
             icon(thumbX+Math.round((thumbW-16)/2),thumbY+11,16,'EB9F','#A6A8AE')
           }
-          const mx = thumbX+thumbW+8, mw = Math.max(24, cw-toolW-thumbW-16)
+          const mx = thumbX+thumbW+8, mw = Math.max(24, cw-toolW-thumbW-badge-16)
           const title = c.label || tr('图片','Image')
           text(mx,y+6,mw,18,12,'l',ink,title,true)
           text(mx,y+24,mw,16,11,'l',dim,c.dim || c.text)
         } else {
-          let tx = x+10
+          let tx = x+10+badge
           if (c.color) {
             rect(tx,y+16,14,14,4,c.color)
             tx += 20

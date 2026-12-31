@@ -376,3 +376,42 @@ test('clipboard page renders image layers, dim subtitles, color swatches, two-li
   assert.ok(fallback.body.some(op=>op.includes(' EB9F ')))
   assert.doesNotMatch(fallback.body.join('\n'),/NaN|undefined/)
 })
+
+test('clipboard page renders 1-6 quick-pick keycap badges only in Win+V mode',()=>{
+  const items=[
+    {index:0,text:'first entry',pinned:true,transform:false},
+    {index:1,text:'second entry',pinned:false,transform:true},
+    {index:2,text:'third entry',pinned:false,transform:false}
+  ]
+  const winv=provider('zh').paint({width:520,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+    data:{items,at:0,total:1,winv:true}}})
+  for (const n of ['1','2','3']) {
+    assert.ok(winv.body.some(op=>op.endsWith(' '+n)))
+  }
+  assert.equal(winv.body.filter(op=>op.endsWith(' 17 17 5 #FFFFFF1A')).length,3)
+  assert.doesNotMatch(winv.body.join('\n'),/NaN|undefined/)
+  const normal=provider('en').paint({width:440,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+    data:{items,at:0,total:1,winv:false}}})
+  assert.equal(normal.body.filter(op=>op.endsWith(' 17 17 5 #FFFFFF1A')).length,0)
+  assert.ok(normal.body.some(op=>op.endsWith(' first entry')))
+  assert.doesNotMatch(normal.body.join('\n'),/NaN|undefined/)
+})
+
+test('Win+V numbers and thumbnails use page slots while copy actions keep full history indices',()=>{
+  const items=Array.from({length:6},(_,i)=>i%2
+    ? {index:6+i,text:'entry '+i}
+    : {index:6+i,image:true,label:'Image',dim:'1920 × 1080'})
+  for(const width of [440,520]){
+    const f=provider('en').paint({width,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+      data:{items,at:1,total:2,winv:true}}})
+    assert.deepEqual([...f.layers.map(l=>l.source)],['clipboard.0','clipboard.2','clipboard.4'])
+    const cards=f.controls.filter(c=>c.bind.startsWith('copy.'))
+    assert.deepEqual([...cards.map(c=>c.bind)],items.map(c=>'copy.'+c.index))
+    cards.forEach((card,i)=>{
+      assert.ok(f.body.some(op=>op.includes(' 17 17 ') && op.endsWith(' '+(i+1))))
+      if(!items[i].image) return
+      const layer=f.layers.find(l=>l.source==='clipboard.'+i)
+      assert.ok(layer.x>=card.x+23 && layer.x+layer.w<card.x+card.w-50)
+    })
+  }
+})
