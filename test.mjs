@@ -403,6 +403,65 @@ test('preview handles four slots, empty slots and sensor progress',()=>{
   assert.ok(sensor.sensor.at(-1).startsWith('rect 10 1.5 50 '))
 })
 
+test('Home and idle layouts use the same visible slots, with no fallback date',()=>{
+  assert.match(manifest,/^opt_home_slots=1$/m)
+  assert.match(manifest,/^when=right:layout=2,4$/m)
+  assert.match(manifest,/^when=third,fourth:layout=4$/m)
+  const providerHome=provider('zh')
+  for(const count of [0,1,2,4]){
+    const slots=['周一','CPU 3%','内存 72%','85%'].slice(0,count)
+    const home=providerHome.paint({surface:{page:'home',homeSlots:slots,data:pages.home,typography:true}})
+    const pill=providerHome.paint({expanded:false,surface:{chrome:1,page:'home',idle:slots,parts:[{kind:'home',w:300,h:32}]}})
+    for(const label of slots){
+      assert.ok(home.body.some(o=>o.endsWith(' '+label)))
+      assert.ok(pill.parts[0].draw.some(o=>o.endsWith(' '+label)))
+    }
+    assert.ok(!home.body.some(o=>o.endsWith(' '+pages.home.date) || o.endsWith(' '+pages.home.clock)))
+  }
+})
+test('custom backgrounds apply to both sizes without losing zero or changing legacy defaults',()=>{
+  for(const expanded of [true,false]) {
+    const paint=settings=>provider('en',settings).paint({expanded,surface:{motion:1,page:'home',data:pages.home}})
+    const custom=paint({look:'3',bg_alpha:'45%',bg_color:' #123abc '})
+    assert.equal(custom.opacity,.45)
+    assert.equal(custom.bg,'#123abc')
+    assert.equal(custom.blend,false)
+    assert.equal(paint({bg_alpha:'0'}).opacity,0)
+    assert.equal(paint({look:'1',bg_alpha:' '}).opacity,.74)
+    assert.equal(paint({look:'3',bg_alpha:'bad'}).opacity,.62)
+    assert.equal(paint({bg_color:'not-a-color'}).bg,'#000000')
+    assert.equal(paint({bg_alpha:'125'}).opacity,1)
+  }
+})
+test('light backgrounds use dark text in the pill and on the home page',()=>{
+  const island=provider('zh',{bg_color:'#FFFFFF'})
+  const surface={motion:1,chrome:1,page:'home',data:pages.home,homeSlots:['08:05'],idle:['08:05'],parts:[{kind:'home',w:160,h:32}]}
+  assert.ok(island.paint({surface}).body.some(o=>o.endsWith('#141820 08:05')))
+  assert.ok(island.paint({expanded:false,surface}).parts[0].draw.some(o=>o.endsWith('#141820 08:05')))
+})
+test('stopwatch and countdown labels stay centred as the digits change',()=>{
+  const p=provider('zh')
+  for(const kind of ['timer','watch']){
+    const labels=[610,611,612].map(t=>{
+      const slot={kind,w:90,h:32,elapsed:t,left:t,total:900}
+      const f=p.paint({expanded:false,surface:{chrome:1,page:kind,parts:[slot]}})
+      return f.parts[0].draw.at(-1)
+    })
+    assert.ok(labels.every(o=>o.includes(' 12 c ')))
+    assert.equal(new Set(labels.map(o=>o.split(' ').slice(0,-1).join(' '))).size,1)
+  }
+})
+test('modules are enabled by default and options fit the provider setting budget',()=>{
+  const fields=manifest.split(/\r?\n/).filter(l=>l.startsWith('set='))
+  assert.ok(fields.length<=64)
+  for(const key of ['show_music','show_timer','show_watch','show_files','show_audio','show_notes','forecast']) {
+    assert.ok(fields.some(l=>l.startsWith('set='+key+' ') && l.endsWith('switch 1')))
+    assert.ok(manifest.includes('opt_'+(key==='forecast'?'show_weather':key)+'={@'+key+'}'))
+    assert.ok(manifest.includes('set.en='+key+' '))
+  }
+  assert.match(manifest,/^opt_offset=\{@offset\}$/m)
+  assert.match(manifest,/^opt_lyric_width=\{@lyric_width\}$/m)
+})
 test('API 11 notification settings and native controls fit both alert layouts',()=>{
   assert.match(manifest,/^api=11$/m)
   for (const k of ['note_mode','note_time','note_hover','note_count','note_glow','headset']) {

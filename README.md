@@ -8,10 +8,15 @@
 
 音乐默认显示歌名和歌手。在「音乐显示」中选择「歌词」即可在收起时看歌词。纯黑外观使用不透明背景，半透明外观可单独选择。进度条边的锁表示播放器不支持跳转，没有时长时只显示已播放时间。默认开启「联网查歌词」，宿主可能将歌曲信息发送给歌词服务。可在设置中关闭联网查询。
 
-- 「预览布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、天气、CPU、内存、电量或留空。开启「平常也显示」可让胶囊常驻。
+以下选项需要同时更新主程序和插件。
+
+- 「首页和空闲胶囊布局」默认为「丰富 · 四项」，也可选单项或两项。可逐项选择时钟、日期、星期、天气、CPU、内存、电量或留空。关闭「平常也显示」后，展开首页仍按所选布局显示。
+- 拖动「水平位置」可左右移动灵动岛，0 为居中。在「音乐显示」中选择「歌词」后，可将歌词胶囊宽度设为 160 到 960 个逻辑像素，填 0 恢复自动。
+- 「外观」可选毛玻璃，系统不支持时回退到半透明背景。可填写背景色（如 `#173148`）和不透明度（0–100%），留空跟随外观。细线单独设置。
+- 可以分别开关音乐、文件中转站、音量页、天气页和通知页。倒计时和秒表可在收起时隐藏，展开后仍可控制。
 - 窗口全屏或遮住灵动岛时，默认收为细线。普通最大化且未遮挡时不收起。全屏时细线默认不拦截鼠标。窗口遮挡时可选保持原样或鼠标穿透，穿透时按住 Shift 约一秒再移入。可额外填写应用名，如 `Code.exe,chrome.exe`。
 - 首页显示资源占用和最多两条活动摘要。点击资源圆环打开监控，点击摘要切到对应页面。关闭「首页显示资源和活动摘要」可恢复紧凑首页。
-- 开启「同时显示几个活动」后，可分别限制并排项数和总宽度。主活动优先保留。
+- 开启「同时显示几个活动」后，下方会出现并排活动的数量和宽度上限。关闭时会记住这两项设置。主活动优先保留。
 
 ## 日期、天气和剪贴板
 
@@ -71,6 +76,10 @@ DeskGlaze 0.2.8 可继续使用。主程序没有提供封面色时，音柱使�
 使用 Node.js 22 运行 `node --test` 和 `node tools/package.mjs`。发布时推送与 `plugin.ini` 版本相符的 `vX.Y.Z` 标签。参见[开发手册](https://github.com/perfree/deskglaze-plugins/blob/main/docs/writing.md#制作灵动岛)。
 
 ## English
+
+Update DeskGlaze and the plugin together. **Home and idle slots** applies to both views even when the idle pill is hidden. Use **Position** to move the island left or right. Select **Lyrics** to set the pill width to 160–960 logical pixels, or 0 for automatic sizing. Enable **Show several activities at once** to reveal the count and width limits.
+
+**Frosted** falls back to a translucent background if unavailable. Set a color such as `#173148` and an opacity from 0 to 100, or leave either field blank to use the style default. You can hide music, the file shelf, audio, weather or notifications. A timer or stopwatch hidden from the pill stays available in the expanded view.
 
 Set the first two slots to **Clock** and **Weekday** for a time-only view with the day of the week. **Date + weekday** preserves the original format. Use the sun tab to see current conditions and the next three days, and the pencil to set a city. With **Remember copied text** enabled, the optional **Island clipboard history** shortcut opens or closes text history. Update both the provider and DeskGlaze for these options.
 

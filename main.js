@@ -38,7 +38,8 @@ function lineWidth(text,size) {
   return Math.ceil(em*size)+2
 }
 
-function compact(p,idle,accent,dot,motion,root,tone) {
+function compact(p,idle,accent,dot,motion,root,tone,light) {
+  const fg=light?'#141820':'fg', secondary=light?'#434954':'fg2'
   const {w,h,kind}=p
   const draw=[], slot={draw}
   if (!dot && p.canvas) return slot
@@ -51,7 +52,7 @@ function compact(p,idle,accent,dot,motion,root,tone) {
     items.forEach((label,i)=>{
       const width=(weights[i]+2)*unit
       if(i) draw.push(['rect',x-.5,h*.32,1,h*.36,.5,'track'].join(' '))
-      draw.push([i===0?'bold':'text',x,0,width,h,12,'c','fg',clean(label)].join(' '))
+      draw.push([i===0?'bold':'text',x,0,width,h,12,'c',fg,clean(label)].join(' '))
       x+=width
     })
     return slot
@@ -112,26 +113,26 @@ function compact(p,idle,accent,dot,motion,root,tone) {
     // The host highlights only the first bold, left-aligned lyric. Keep the
     // artist in a separate command so it stays fixed during playback.
     if (artist && style!=='1' && style!=='3' && h>=26) {
-      draw.push(['bold',x,mid-14,width,15,12,'l','fg',text].join(' '),
-                ['text',x,mid+1,width,12,10,'l','fg2',artist].join(' '))
+      draw.push(['bold',x,mid-14,width,15,12,'l',fg,text].join(' '),
+                ['text',x,mid+1,width,12,10,'l',secondary,artist].join(' '))
     } else {
       let aw=0
       if (style==='3' && artist) {
         const reserve=Math.min(Math.floor(width*.4),lineWidth(artist,10))
         if (lineWidth(text,12.5)+6+reserve<=width) aw=reserve
       }
-      draw.push(['bold',x,0,aw ? width-aw-6 : width,h,12.5,'l','fg',text].join(' '))
-      if (aw) draw.push(['text',end-aw,0,aw,h,10,'r','fg2',artist].join(' '))
+      draw.push(['bold',x,0,aw ? width-aw-6 : width,h,12.5,'l',fg,text].join(' '))
+      if (aw) draw.push(['text',end-aw,0,aw,h,10,'r',secondary,artist].join(' '))
     }
     return slot
   }
   const timed=kind==='watch' || kind==='timer'
   if (timed) label=label.replace(/^0(?=\d:)/,'')
-  if (label) draw.push([timed?'bold':'text',x,0,Math.max(end-x,1),h,timed?12:12.5,'l',timed?color:'fg',clean(label)].join(' '))
+  if (label) draw.push([timed?'bold':'text',x,0,Math.max(end-x,1),h,timed?12:12.5,timed?'c':'l',timed?color:fg,clean(label)].join(' '))
   return slot
 }
 
-function shell(frame,s,accent) {
+function shell(frame,s,accent,light) {
   const {surface:v,width:w}=s
   if (v.sensor) {
     const {w=120,h=6,stroke=3,opacity}=v.sensor
@@ -191,7 +192,7 @@ function shell(frame,s,accent) {
     // Only one compact slot shares the island origin. Side slots and dots stay local.
     const motion=v.motion===1
     const root=v.parts?.length===1 && !v.alert && !v.sensor ? frame : null
-    frame.parts=(v.parts||[]).map(p=>compact(p,v.idle,accent,false,motion,root,v.tone))
+    frame.parts=(v.parts||[]).map(p=>compact(p,v.idle,accent,false,motion,root,v.tone,light))
     frame.dots=(v.dots||[]).map(p=>compact(p,v.idle,accent,true,motion))
     return
   }
@@ -200,7 +201,7 @@ function shell(frame,s,accent) {
   const active=pages.find(p=>p.selected)
   const tab=(x,width,icon,bind,on=false,live=false,label='')=>{
     if(on) nav.push(['rect',x,6,width,28,14,accent+'24'].join(' '))
-    nav.push(['icon',label?x+9:x+(width-14)/2,13,14,icon,on?accent:'#C3C6CE'].join(' '))
+    nav.push(['icon',label?x+9:x+(width-14)/2,13,14,icon,on?accent:light?'#434954':'#C3C6CE'].join(' '))
     if(label) nav.push(['bold',x+29,6,width-35,28,12,'l',accent,clean(label)].join(' '))
     if(live && !on) nav.push(['circle',x+width-6,10,2,accent].join(' '))
     hits.push({x,y:5,w:width,h:30,bind})
@@ -264,6 +265,20 @@ function presentation(frame,s) {
   } else if (desk.settings.look==='2' && v.tone) {
     const tint=hex=>Math.round(5+0.3*parseInt(hex,16)).toString(16).padStart(2,'0')
     frame.bg='#'+v.tone.slice(1).match(/../g).map(tint).join('')
+  } else if (desk.settings.look==='3') {
+    frame.bg='#16161A'
+    frame.opacity=0.62
+    frame.blend=false
+  }
+  const custom=String(desk.settings.bg_color ?? '').trim()
+  const alpha=String(desk.settings.bg_alpha ?? '').trim().replace(/%$/,'').trim()
+  if (/^#?[0-9a-f]{6}$/i.test(custom)) {
+    frame.bg='#'+custom.slice(-6)
+    frame.blend=false
+  }
+  if (/^\d+(\.\d+)?$/.test(alpha)) {
+    frame.opacity=Math.min(100,Number(alpha))/100
+    frame.blend=false
   }
 }
 
@@ -271,7 +286,11 @@ function paint(s) {
   const surface = s.surface || {}
   const frame = {rev: s.rev, body: [], controls: []}
   const w = s.width, h = s.height, data = surface.data
-  const ink = '#F9FAFC', dim = '#A6A8AE', accent = surface.accent || '#94CFFF'
+  presentation(frame,s)
+  const rgb=frame.bg?.slice(1).match(/../g)?.map(c=>parseInt(c,16))
+  const light=rgb && rgb[0]*.213+rgb[1]*.715+rgb[2]*.072>=150
+  const ink=light?'#141820':'#F9FAFC', dim=light?'#434954':'#A6A8AE'
+  const accent=light?'#17548F':surface.accent || '#94CFFF'
   const text = (x,y,width,height,size,align,color,label,bold=false) =>
     frame.body.push([bold && surface.typography ? 'bold' : 'text',x,y,width,height,size,align,color,clean(label)].join(' '))
   const rect = (x,y,width,height,radius,color) =>
@@ -280,8 +299,8 @@ function paint(s) {
     frame.body.push(['icon',x,y,size,code,color].join(' '))
   const hit = (x,y,w,h,bind) => frame.controls.push({x,y,w,h,bind})
   function button(x,y,bw,bh,label,bind,on=false) {
-    rect(x,y,bw,bh,Math.min(bh/2,12),on ? accent : '#FFFFFF1D')
-    text(x,y,bw,bh,12,'c',on ? '#0C1017' : ink,label,on)
+    rect(x,y,bw,bh,Math.min(bh/2,12),on ? accent : light ? '#00000014' : '#FFFFFF1D')
+    text(x,y,bw,bh,12,'c',on ? (light?'#FFFFFF':'#0C1017') : ink,label,on)
     hit(x,y,bw,bh,bind)
   }
   function group(x,y,width,items,height=30) {
@@ -289,7 +308,7 @@ function paint(s) {
     items.forEach(([label,bind,on],i) => button(x+(bw+5)*i,y,bw,height,label,bind,on))
   }
   function track(x,y,width,value,color=accent) {
-    rect(x,y,width,4,2,'#FFFFFF32')
+    rect(x,y,width,4,2,light?'#00000032':'#FFFFFF32')
     if (value > 0) rect(x,y,width*Math.min(value,1),4,2,color)
   }
   function pager(y) {
@@ -303,8 +322,7 @@ function paint(s) {
   }
   const current = s.activities.find(a => a.id === s.focus)
   // Each provider chooses its own visual layout.
-  if (surface.chrome===1) shell(frame,s,accent)
-  presentation(frame,s)
+  if (surface.chrome===1) shell(frame,s,accent,light)
   if (!surface.page) return frame
   if (s.expanded && surface.battery) frame.status = surface.battery.level+'%'
   if (!s.expanded) {
@@ -337,20 +355,34 @@ function paint(s) {
       const stats=surface.overview
       const offset=stats?82:0
       frame.bodyHeight+=offset
+      const dayWidth = Math.min(36,(w-176)/7)
+      // Keep longer dates on their own row when the calendar leaves too little space.
+      if (Array.isArray(surface.homeSlots)) {
+        const slots=surface.homeSlots.slice(0,4)
+        const free=w-48-7*dayWidth
+        const columns=slots.length>2 && slots.every(v=>lineWidth(v,11)<=(free-6)/2) ? 2 : 1
+        const width=(free-6*(columns-1))/columns
+        const row=54/Math.max(1,Math.ceil(slots.length/columns))
+        slots.forEach((value,i)=>{
+          const max=slots.length>2 ? 14 : i ? 13 : 30
+          const size=Math.min(max,Math.floor(row*.85),Math.floor(width*10/lineWidth(value,10)))
+          text(18+(i%columns)*(width+6),Math.floor(i/columns)*row,width,row,Math.max(11,size),'l',i?dim:ink,value,!i)
+        })
+      } else {
+        text(18,0,136,36,31,'l',ink,d.clock,true)
+        text(19,34,138,18,12,'l',dim,d.date)
+      }
       // Centre the week on the user's calendar, including month/year boundaries.
-      text(18,0,136,36,31,'l',ink,d.clock,true)
-      text(19,34,138,18,12,'l',dim,d.date)
       const today = d.calendar || localCalendar()
       const start = today.sundayFirst ? 0 : 1
       const col = (today.weekday-start+7)%7
-      const dayWidth = Math.min(36,(w-176)/7)
       const days = en ? ['Su','Mo','Tu','We','Th','Fr','Sa'] : [...'日一二三四五六']
       for (let i=0;i<7;i++) {
         const day = (i+start)%7, x=w-18-(7-i)*dayWidth
         const date = new Date(Date.UTC(today.year,today.month-1,today.day+i-col)).getUTCDate()
         text(x,0,dayWidth,17,10.5,'c',day===0 || day===6 ? '#81838C':dim,days[day])
         if(i===col) frame.body.push('circle '+(x+dayWidth/2)+' 32.5 13.5 '+accent)
-        text(x,19,dayWidth,27,12.5,'c',i===col?'#0B1018':ink,date,i===col)
+        text(x,19,dayWidth,27,12.5,'c',i===col?(light?'#FFFFFF':'#0B1018'):ink,date,i===col)
       }
 
       if (stats) {
@@ -432,7 +464,7 @@ function paint(s) {
       if (hint) text(right+4,y+25,w-right-20,24,12,'c',dim,hint)
       text(108,y,right-108,21,15,'l',ink,d.title,true)
       text(108,y+21,right-108,18,12,'l',dim,d.artist)
-      const tint=playbackColor(surface.tone,accent)
+      const tint=light ? accent : playbackColor(surface.tone,accent)
       // Reserve the same space while paused so the buttons stay under the pointer.
       const meter=d.meter && frame.layers
       const step=meter ? Math.min(36,(right-129)/4) : 36
