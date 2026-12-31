@@ -433,6 +433,27 @@ test('custom backgrounds apply to both sizes without losing zero or changing leg
     assert.equal(paint({bg_alpha:'125'}).opacity,1)
   }
 })
+test('notification removal is separate from opening, and clear only appears for multiple rows',()=>{
+  assert.match(manifest,/^opt_note_actions=1$/m)
+  for(const lang of ['zh','en']){
+    const island=provider(lang)
+    const paint=(count,canDismiss)=>island.paint({surface:{chrome:1,motion:1,page:'notifications',top:40,
+      data:{allowed:true,canDismiss,items:Array.from({length:count},()=>pages.notifications.items[0])}}})
+    for(const n of [0,1,5]){
+      const f=paint(n,true)
+      assert.equal(f.controls.filter(c=>c.bind==='clear').length,n>1 ? 1 : 0)
+      assert.equal(f.controls.filter(c=>c.bind.startsWith('remove.')).length,n)
+      for(let i=0;i<n;i++){
+        const row=f.controls.find(c=>c.bind==='note.'+i)
+        const del=f.controls.find(c=>c.bind==='remove.'+i)
+        assert.ok(row.x+row.w<=del.x && del.y>=row.y && del.y+del.h<=row.y+row.h)
+        assert.ok(del.y+del.h<=f.bodyHeight)
+      }
+      const legacy=paint(n,false)
+      assert.ok(legacy.controls.every(c=>c.bind.startsWith('note.')))
+    }
+  }
+})
 test('light backgrounds use dark text in the pill and on the home page',()=>{
   const island=provider('zh',{bg_color:'#FFFFFF'})
   const surface={motion:1,chrome:1,page:'home',data:pages.home,homeSlots:['08:05'],idle:['08:05'],parts:[{kind:'home',w:160,h:32}]}

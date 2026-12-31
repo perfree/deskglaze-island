@@ -347,7 +347,7 @@ function paint(s) {
     files:rows ? 46+(d.total>1 ? 2 : Math.ceil(rows/6))*78 : 92,
     clipboard:rows ? (legacyClips ? 44+clipRows*30 : 42+clipRows*50) : 64,
     notifications:surface.page==='notifications' && rows ?
-      d.items.reduce((h,n)=>h+30+17*Math.max(1,n.lines.length),8) : 64
+      d.items.reduce((h,n)=>h+30+17*Math.max(1,n.lines.length),8)+(d.canDismiss && rows>1 ? 34 : 0) : 64
   }
   frame.bodyHeight = heights[surface.page]
   switch (surface.page) {
@@ -716,6 +716,11 @@ function paint(s) {
         else button(32,5,w-64,32,tr('允许读取通知','Allow notification access'),'ask')
       }
       let y=0
+      if (d.canDismiss && rows>1) {
+        text(18,0,w-140,26,12,'l',dim,tr('最近通知','Recent notifications')+'  ·  '+rows)
+        button(w-108,0,94,26,tr('清空本页','Clear page'),'clear')
+        y=34
+      }
       d.items.forEach((note,i)=>{
         const height=30+17*Math.max(1,note.lines.length)
         rect(12,y,w-24,height-4,12,'#FFFFFF0E')
@@ -723,9 +728,15 @@ function paint(s) {
         if (surface.motion===1) {
           ;(frame.layers ||= []).push({...box(18,top+y+5,34,34),source:'notification.'+i})
         } else if (surface.chrome===1) (frame.logos ||= []).push({index:i,x:18,y:y+5,w:34,h:34})
-        text(left,y,w-left-18,24,13,'l',ink,note.app+'  ·  '+note.title,true)
-        note.lines.forEach((l,k)=>text(left,y+23+k*17,w-left-18,17,12,'l',dim,l))
-        hit(16,y,w-32,height-2,'note.'+i)
+        const right=d.canDismiss ? 50 : 18
+        text(left,y,w-left-right,24,13,'l',ink,note.app+'  ·  '+note.title,true)
+        note.lines.forEach((l,k)=>text(left,y+23+k*17,w-left-right,17,12,'l',dim,l))
+        hit(16,y,w-32-(d.canDismiss ? 32 : 0),height-2,'note.'+i)
+        if (d.canDismiss) {
+          const cy=y+(height-4)/2
+          icon(w-36,cy-5,10,'E711',dim)
+          hit(w-45,cy-14,28,28,'remove.'+i)
+        }
         y+=height
       })
       break
