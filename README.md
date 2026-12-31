@@ -18,6 +18,8 @@
 - 想只看时间和星期，把前两个位置分别设为「时钟」和「星期」，其余位置留空。原来的「日期」保留显示效果，改名为「日期和星期」。
 - 展开后点太阳图标查看天气，点铅笔设置城市。实况和未来三天的预报共用 Open-Meteo 数据。城市留空时不会查询天气。
 - 打开「记录复制过的文字」后，可在「灵动岛剪贴板历史快捷键」中指定组合键。按一次直达第一页，再按一次收起。快捷键默认关闭。
+- DeskGlaze 0.2.8 继续使用原有文字列表。支持图片历史的主程序会显示双行文字和颜色预览。开启文字记录后，可再打开「同时记录复制的图片」。它默认关闭，只在内存中记录截图或复制的图像。直接在资源管理器中复制图片文件不会加入图片历史。
+- 如果主程序提供「Win + V 打开灵动岛剪贴板」，开启后可按数字键 1–6 选择当前页的条目。启用直接粘贴时，按住 Shift 点击可仅复制。
 - 支持预览时长设置的主程序可将「截图飞入灵动岛」设为关闭或 1–5 秒。旧版开启后仍预览 5 秒。
 
 ## 细线和音乐控制
@@ -77,6 +79,8 @@ Install **Dynamic Island** from the DeskGlaze store or extract the release ZIP t
 By default the island sits at the screen edge, expands on hover and uses four preview slots. Music shows the title and artist. Choose **Lyrics and artist (two lines)** under **Music shows** for lyrics in the compact view. Black uses a fully opaque background. A lock next to the progress bar means seeking is unavailable. If the player omits the duration, only elapsed time appears. Online lyrics lookup is on by default and may send track details to lyrics services. You can disable it in settings.
 
 Version 2.1 on the updated host offers optional hover previews, click to expand and a Home overview with live resource rings and shortcuts to up to two activities. By default, the island shrinks to a thin line in full screen or when a window overlaps it. Maximizing a window leaves the island unchanged if it stays clear. In full screen the line lets clicks through by default. If you select click-through, hold Shift for about a second before moving onto the indicator. Comma-separated executable names can trigger the indicator too.
+
+DeskGlaze 0.2.8 keeps the original text history. On hosts with image history, enable text history first, then turn on **Also remember copied images** to keep screenshots and copied image data in memory. This option is off by default. Copying an image file in File Explorer does not add it to image history. If the host supports Win+V, press 1–6 to select an item on the current page. With direct paste enabled, Shift-click to copy only.
 
 Requires DeskGlaze 0.2.8 or later with API 11. Update the app before the plugin. The audio page shows headset batteries, including nearby AirPods and Beats broadcasts while connected. Notifications support timed or manual dismissal, hover pause, grouping and stacking. The host keeps publisher canvases, actions, order and blocked activities consistent across providers.
 

@@ -49,9 +49,9 @@ test('indicator dimensions, opacity and bilingual settings survive a legacy fiel
   const p=provider('en')
   for(const key of ['set','set.en']) {
     const fields=manifest.split(/\r?\n/).filter(l=>l.startsWith(key+'='))
-    assert.ok(fields.length<=48)
+    assert.ok(fields.length<=64)
     for(const name of ['style','width','height','alpha']) {
-      assert.ok(fields.slice(32).some(l=>l.startsWith(key+'=line_'+name+' ')))
+      assert.ok(fields.slice(32,48).some(l=>l.startsWith(key+'=line_'+name+' ')))
       assert.ok(manifest.includes('opt_line_'+name+'={@line_'+name+'}'))
     }
   }
@@ -263,9 +263,10 @@ test('shared layers use provider coordinates, not hit bounds',()=>{
 
 test('existing controls remain accessible with a legacy 32-field host',()=>{
   const keys=manifest.split(/\r?\n/).filter(l=>l.startsWith('set=')).map(l=>l.slice(4).split('|')[0].trim())
-  assert.ok(keys.length<=48)
+  assert.ok(keys.length<=64)
   assert.equal(keys.length,new Set(keys).size)
   for(const k of ['hist','note','mic','clip','online','idle','press']) assert.ok(keys.slice(0,32).includes(k))
+  assert.ok(keys.indexOf('hist_img')>=48)
 })
 
 test('overview uses page indices, even with hidden tabs and urgent third-party cards',()=>{
@@ -389,5 +390,101 @@ test('headset cells retain zero and omit unknown values without moving output bi
     const alert=provider(lang).paint({expanded:false,width:260,height:46,surface:{chrome:1,page:'home',
       alert:{kind:'message',sub:true,headset:0}}}).alert
     assert.ok(alert.draw.some(op=>op.startsWith('ring ')))
+  }
+})
+test('DeskGlaze 0.2.8 keeps all 48 settings, compact text history and original control positions',()=>{
+  const fields=[...manifest.matchAll(/^set=(\w+)\s*\|/gm)].map(m=>m[1])
+  assert.equal(fields.indexOf('hist_img'),48)
+  assert.ok(fields.slice(0,48).includes('hist'))
+  const items=Array.from({length:6},(_,i)=>({index:6+i,text:'legacy '+i,pinned:i===0,transform:i===2}))
+  for(const width of [440,520]){
+    const f=provider('zh').paint({width,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+      data:{items,at:1,total:2}}})
+    assert.equal(f.bodyHeight,134)
+    assert.ok(!f.layers?.length)
+    assert.ok(!f.body.some(op=>op.endsWith(' 17 17 5 #FFFFFF1A')))
+    for(const [i,c] of items.entries()){
+      const card=f.controls.find(h=>h.bind==='copy.'+c.index)
+      const column=(width-32)/2
+      assert.deepEqual([card.x,card.y,card.w,card.h],[16+(i%2)*column,30*Math.floor(i/2),column-74,27])
+      assert.ok(f.body.some(op=>op.endsWith(' '+c.text)))
+      for(const [n,action] of ['remove','pin',...(c.transform?['transform']:[])].entries()){
+        const tool=f.controls.find(h=>h.bind===action+'.'+c.index)
+        assert.deepEqual([tool.x,tool.y,tool.w,tool.h],[card.x+column-24*(n+1)-3,card.y,22,27])
+      }
+    }
+    assert.equal(f.controls.find(h=>h.bind==='clear').y,90)
+  }
+})
+
+test('clipboard page renders image layers, dim subtitles, color swatches, two-line text and legacy items',()=>{
+  assert.match(manifest,/^flash_hist_img=\{@hist_img\}$/m)
+  assert.match(manifest,/^set=hist \| 记录复制过的文字（只在内存里） \| switch 1$/m)
+  assert.match(manifest,/^set\.en=hist \| Remember copied text \(memory only\) \| switch 1$/m)
+  assert.match(manifest,/^set=hist_img \| .*图片.* \| switch 0$/m)
+  assert.match(manifest,/^set\.en=hist_img \| .*images.* \| switch 0$/m)
+  assert.match(manifest,/^when=hist_img:hist=1$/m)
+  const items=[
+    {index:0,image:true,w:1920,h:1080,label:'图片',dim:'1920 × 1080',text:'图片 · 1920 × 1080',pinned:true,transform:false},
+    {index:1,text:'#0A84FF',color:'#0A84FF',lines:['#0A84FF'],pinned:false,transform:true},
+    {index:2,text:'第一行 第二行',lines:['第一行','第二行'],pinned:false,transform:false},
+    {index:3,text:'legacy item',pinned:false,transform:false}
+  ]
+  const f=provider('zh').paint({width:520,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+    data:{items,at:0,total:2}}})
+  assert.equal(f.bodyHeight,192)
+  assert.equal(f.layers.length,1)
+  assert.equal(f.layers[0].source,'clipboard.0')
+  assert.equal(f.layers[0].radius,7)
+  assert.ok(f.body.some(op=>op.endsWith(' 图片')))
+  assert.ok(f.body.some(op=>op.endsWith(' 1920 × 1080')))
+  assert.ok(!f.body.some(op=>op.includes('图片 · 1920')))
+  assert.ok(f.body.some(op=>op.startsWith('rect ') && op.endsWith(' 14 14 4 #0A84FF')))
+  assert.ok(f.body.some(op=>op.endsWith(' 第一行')) && f.body.some(op=>op.endsWith(' 第二行')))
+  assert.ok(f.body.some(op=>op.endsWith(' legacy item')))
+  assert.doesNotMatch(f.body.join('\n'),/NaN|undefined/)
+  const fallback=provider('en').paint({width:440,surface:{chrome:1,motion:0,page:'clipboard',top:40,
+    data:{items:[items[0],items[3]],at:0,total:1}}})
+  assert.ok(!fallback.layers?.length)
+  assert.ok(fallback.body.some(op=>op.includes(' EB9F ')))
+  assert.doesNotMatch(fallback.body.join('\n'),/NaN|undefined/)
+})
+
+test('clipboard page renders 1-6 quick-pick keycap badges only in Win+V mode',()=>{
+  const items=[
+    {index:0,text:'first entry',pinned:true,transform:false},
+    {index:1,text:'second entry',pinned:false,transform:true},
+    {index:2,text:'third entry',pinned:false,transform:false}
+  ]
+  const winv=provider('zh').paint({width:520,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+    data:{items,at:0,total:1,winv:true}}})
+  for (const n of ['1','2','3']) {
+    assert.ok(winv.body.some(op=>op.endsWith(' '+n)))
+  }
+  assert.equal(winv.body.filter(op=>op.endsWith(' 17 17 5 #FFFFFF1A')).length,3)
+  assert.doesNotMatch(winv.body.join('\n'),/NaN|undefined/)
+  const normal=provider('en').paint({width:440,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+    data:{items,at:0,total:1,winv:false}}})
+  assert.equal(normal.body.filter(op=>op.endsWith(' 17 17 5 #FFFFFF1A')).length,0)
+  assert.ok(normal.body.some(op=>op.endsWith(' first entry')))
+  assert.doesNotMatch(normal.body.join('\n'),/NaN|undefined/)
+})
+
+test('Win+V numbers and thumbnails use page slots while copy actions keep full history indices',()=>{
+  const items=Array.from({length:6},(_,i)=>i%2
+    ? {index:6+i,text:'entry '+i}
+    : {index:6+i,image:true,label:'Image',dim:'1920 × 1080'})
+  for(const width of [440,520]){
+    const f=provider('en').paint({width,surface:{chrome:1,motion:1,page:'clipboard',top:40,
+      data:{items,at:1,total:2,winv:true}}})
+    assert.deepEqual([...f.layers.map(l=>l.source)],['clipboard.0','clipboard.2','clipboard.4'])
+    const cards=f.controls.filter(c=>c.bind.startsWith('copy.'))
+    assert.deepEqual([...cards.map(c=>c.bind)],items.map(c=>'copy.'+c.index))
+    cards.forEach((card,i)=>{
+      assert.ok(f.body.some(op=>op.includes(' 17 17 ') && op.endsWith(' '+(i+1))))
+      if(!items[i].image) return
+      const layer=f.layers.find(l=>l.source==='clipboard.'+i)
+      assert.ok(layer.x>=card.x+23 && layer.x+layer.w<card.x+card.w-50)
+    })
   }
 })
