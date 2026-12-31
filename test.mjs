@@ -405,6 +405,7 @@ test('preview handles four slots, empty slots and sensor progress',()=>{
 
 test('Home and idle layouts use the same visible slots, with no fallback date',()=>{
   assert.match(manifest,/^opt_home_slots=1$/m)
+  assert.match(manifest,/^when=left:layout=1,2,4$/m)
   assert.match(manifest,/^when=right:layout=2,4$/m)
   assert.match(manifest,/^when=third,fourth:layout=4$/m)
   const providerHome=provider('zh')
