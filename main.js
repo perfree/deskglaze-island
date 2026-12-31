@@ -298,7 +298,7 @@ function paint(s) {
     timer:62, watch:62, jobs:d.total>1 ? 252 : 8+42*rows,
     audio:44+32*rows+(d.headset?68:0), devices:84, drop:112,
     files:rows ? 46+(d.total>1 ? 2 : Math.ceil(rows/6))*78 : 92,
-    clipboard:rows ? 44+(d.total>1 ? 3 : Math.ceil(rows/2))*30 : 64,
+    clipboard:rows ? 42+(d.total>1 ? 3 : Math.ceil(rows/2))*50 : 64,
     notifications:surface.page==='notifications' && rows ?
       d.items.reduce((h,n)=>h+30+17*Math.max(1,n.lines.length),8) : 64
   }
@@ -580,18 +580,50 @@ function paint(s) {
     case 'clipboard':
       if (!d.items.length) { empty(tr('还没有复制记录','No clipboard history')); break }
       d.items.forEach((c,i) => {
-        const y = 30*Math.floor(i/2), width = (w-32)/2, x = 16+(i%2)*width
-        rect(x,y,width-4,27,9,c.pinned?accent+'1E':'#FFFFFF0E')
-        text(x+8,y,width-84,27,12,'l',ink,c.text)
-        hit(x,y,width-74,27,'copy.'+c.index)
+        const row = Math.floor(i/2), y = 50*row, width = (w-32)/2, x = 16+(i%2)*width, cw = width-4
+        rect(x,y,cw,46,11,c.pinned?accent+'22':'#FFFFFF0F')
+        hit(x,y,cw,46,'copy.'+c.index)
         const tools = [['×','remove'],[c.pinned ? '◆':'◇','pin']]
         if (c.transform) tools.push(['↗','transform'])
+        const toolW = 22*tools.length + 6
         tools.forEach(([label,k],n)=>{
-          text(x+width-24*(n+1)-3,y,22,27,13,'c',k==='pin' && c.pinned?accent:dim,label)
-          hit(x+width-24*(n+1)-3,y,22,27,k+'.'+c.index)
+          const tx = x+cw-22*(n+1)-4
+          text(tx,y,22,46,13,'c',k==='pin' && c.pinned?accent:dim,label)
+          hit(tx,y,22,46,k+'.'+c.index)
         })
+        if (c.image) {
+          const thumbW = cw < 210 ? 60 : 68, thumbH = 38, thumbX = x+5, thumbY = y+4
+          if (surface.motion===1) {
+            ;(frame.layers ||= []).push({
+              ...box(thumbX,top+thumbY,thumbW,thumbH),
+              radius:7, source:'clipboard.'+i,
+              draw:['rect 0 0 24 24 5 #2A2D36','icon 6 6 12 EB9F #A6A8AE']
+            })
+          } else {
+            rect(thumbX,thumbY,thumbW,thumbH,7,'#2A2D36')
+            icon(thumbX+Math.round((thumbW-16)/2),thumbY+11,16,'EB9F','#A6A8AE')
+          }
+          const mx = thumbX+thumbW+8, mw = Math.max(24, cw-toolW-thumbW-16)
+          const title = c.label || tr('图片','Image')
+          text(mx,y+6,mw,18,12,'l',ink,title,true)
+          text(mx,y+24,mw,16,11,'l',dim,c.dim || c.text)
+        } else {
+          let tx = x+10
+          if (c.color) {
+            rect(tx,y+16,14,14,4,c.color)
+            tx += 20
+          }
+          const tw = Math.max(24, x+cw-toolW-tx-2)
+          const lines = Array.isArray(c.lines) && c.lines.length ? c.lines : [c.text]
+          if (lines.length > 1) {
+            text(tx,y+6,tw,18,12,'l',ink,lines[0])
+            text(tx,y+24,tw,16,11,'l',dim,lines[1])
+          } else {
+            text(tx,y,tw,46,12.5,'l',ink,lines[0])
+          }
+        }
       })
-      const bottom = d.total>1 ? 90 : Math.ceil(d.items.length/2)*30
+      const bottom = (d.total>1 ? 3 : Math.ceil(d.items.length/2))*50+4
       pager(bottom)
       button(w-102,bottom,86,27,tr('清空','Clear'),'clear')
       break
