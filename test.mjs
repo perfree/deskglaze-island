@@ -610,3 +610,49 @@ test('Win+V numbers and thumbnails use page slots while copy actions keep full h
     })
   }
 })
+
+test('search and filters stay usable with zero results, file history requires opting in',()=>{
+  assert.match(manifest,/^set=hist_files \| .*文件.* \| switch 0$/m)
+  assert.match(manifest,/^set\.en=hist_files \| .*files.* \| switch 0$/m)
+  assert.match(manifest,/^flash_hist_files=\{@hist_files\}$/m)
+  assert.match(manifest,/^when=hist_files:hist=1$/m)
+  for(const lang of ['zh','en']){
+    const p=provider(lang)
+    const data={filter:1,hasQuery:true,editing:true,filesEnabled:false,winv:false,items:[],total:1,at:0}
+    const f=p.paint({surface:{page:'clipboard',top:40,data}})
+    assert.deepEqual([...f.controls.map(c=>c.bind)],['find','reset','filter.0','filter.1','filter.2','filter.4'])
+    assert.ok(f.body.some(op=>op.endsWith(lang==='zh'?'没有匹配记录':'No matches')))
+    assert.ok(!f.controls.some(c=>c.bind.includes('clear')))
+  }
+})
+
+test('file groups, filtered history indices, image slots and confirmation fit the panel',()=>{
+  for(const lang of ['zh','en']) for(const width of [440,520,720]){
+    const p=provider(lang)
+    const items=[{index:1,files:3,text:'Report.pdf'},{index:4,image:true,label:'Photo',dim:'400 × 300'},
+      ...[8,11,12,16].map(index=>({index,text:'Text',transform:true}))]
+    const data={filter:0,filesEnabled:true,winv:true,items,total:2,at:1,canClear:true}
+    const paint=extra=>p.paint({width,surface:{page:'clipboard',top:40,chrome:1,motion:1,data:{...data,...extra}}})
+    const f=paint({})
+    assert.ok(f.controls.some(c=>c.bind==='filter.3'))
+    assert.ok(f.controls.some(c=>c.bind==='askclear'))
+    assert.ok(!f.controls.some(c=>c.bind==='clear'||c.bind==='confirmclear'))
+    assert.ok(f.body.some(op=>op.endsWith('Report.pdf')))
+    assert.ok(f.body.some(op=>op.endsWith(lang==='zh'?'3 个文件':'3 files')))
+    assert.equal(f.layers[0].source,'clipboard.1')
+    assert.equal(f.layers[0].y,f.controls.find(c=>c.bind==='copy.4').y+44)
+    for(const item of items) assert.ok(f.controls.some(c=>c.bind==='copy.'+item.index))
+    const armed=paint({confirmClear:true})
+    assert.ok(armed.controls.some(c=>c.bind==='confirmclear'))
+    assert.ok(!armed.controls.some(c=>c.bind==='askclear'))
+    assert.ok(armed.body.some(op=>op.endsWith('#C62537')))
+    assert.ok(armed.body.some(op=>op.endsWith(lang==='zh'?'清除未固定项':'Clear unpinned')))
+    const scoped=paint({confirmClear:true,hasQuery:true})
+    assert.ok(scoped.body.some(op=>op.endsWith(lang==='zh'?'清除匹配的未固定项':'Clear unpinned matches')))
+    for(const frame of [f,armed,scoped]){
+      assert.ok(frame.controls.length<=64 && frame.body.length<=128)
+      for(const r of frame.controls) assert.ok(r.x>=0&&r.y>=0&&r.x+r.w<=width+.01&&r.y+r.h<=frame.bodyHeight)
+    }
+    assert.ok(!paint({filter:4,canClear:false}).controls.some(c=>c.bind.includes('clear')))
+  }
+})

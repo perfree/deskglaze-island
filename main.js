@@ -643,10 +643,33 @@ function paint(s) {
       if(next.length) text(16,172,w-32,16,10,'r',dim,'Open-Meteo')
       break
     }
-    case 'clipboard':
-      if (!d.items.length) { empty(tr('还没有复制记录','No clipboard history')); break }
+    case 'clipboard': {
+      // The host owns text input and matching. Only the current page reaches the provider.
+      const filters = Number.isInteger(d.filter)
+      const offset = filters ? 36 : 0
+      if (filters) {
+        frame.bodyHeight += offset
+        const findW = Math.round(w*.34)
+        rect(16,0,findW,27,10,light?'#00000012':'#FFFFFF16')
+        icon(23,8,11,'E721',dim)
+        if (!d.editing && !d.hasQuery) text(39,0,findW-28,27,12,'l',dim,tr('搜索记录','Search history'))
+        hit(16,0,findW,27,'find')
+        if (d.hasQuery) {
+          text(16+findW-22,0,22,27,14,'c',dim,'×')
+          hit(16+findW-22,0,22,27,'reset')
+        }
+        const labels = en ? ['All','Text','Images','Files','Pinned'] : ['全部','文字','图片','文件','固定']
+        const tabs = labels.map((label,i)=>[label,'filter.'+i,d.filter===i])
+        if (!d.filesEnabled) tabs.splice(3,1)
+        group(23+findW,0,w-39-findW,tabs,27)
+      }
+      if (!d.items.length) {
+        const filtered = d.hasQuery || d.filter
+        text(16,offset+8,w-32,32,13,'c',dim,filtered ? tr('没有匹配记录','No matches') : tr('还没有复制记录','No clipboard history'))
+        break
+      }
       d.items.forEach((c,i) => {
-        const row = Math.floor(i/2), y = (legacyClips ? 30 : 50)*row
+        const row = Math.floor(i/2), y = offset + (legacyClips ? 30 : 50)*row
         const width = (w-32)/2, x = 16+(i%2)*width, cw = width-4
         const tools = [['×','remove'],[c.pinned ? '◆':'◇','pin']]
         if (c.transform) tools.push(['↗','transform'])
@@ -674,7 +697,13 @@ function paint(s) {
           text(tx,y,22,46,13,'c',k==='pin' && c.pinned?accent:dim,label)
           hit(tx,y,22,46,k+'.'+c.index)
         })
-        if (c.image) {
+        if (c.files) {
+          const left=x+badge+8
+          icon(left,y+15,16,'E8B7',accent)
+          const tw=cw-toolW-badge-34
+          text(left+23,y+6,tw,18,12,'l',ink,c.text,true)
+          text(left+23,y+24,tw,16,11,'l',dim,en ? c.files+(c.files===1?' file':' files') : c.files+' 个文件')
+        } else if (c.image) {
           const thumbW = Math.min(68, Math.max(38, cw-toolW-badge-88)), thumbH = 38, thumbX = x+5+badge, thumbY = y+4
           if (surface.motion===1) {
             ;(frame.layers ||= []).push({
@@ -706,10 +735,22 @@ function paint(s) {
           }
         }
       })
-      const bottom = legacyClips ? 30*clipRows : 50*clipRows+4
+      const bottom = offset + (legacyClips ? 30*clipRows : 50*clipRows+4)
       pager(bottom)
-      button(w-102,bottom,86,27,tr('清空','Clear'),'clear')
+      if (!filters) button(w-102,bottom,86,27,tr('清空','Clear'),'clear')
+      else if (d.canClear) {
+        const filtered = d.filter || d.hasQuery
+        const label = filtered ? tr('清除匹配的未固定项','Clear unpinned matches') : tr('清除未固定项','Clear unpinned')
+        const bw = d.confirmClear ? (filtered ? 164 : 114) : 96
+        const x = w-16-bw
+        if (d.confirmClear) {
+          rect(x,bottom,bw,27,12,'#C62537')
+          text(x,bottom,bw,27,12,'c','#FFFFFF',label,true)
+          hit(x,bottom,bw,27,'confirmclear')
+        } else button(x,bottom,bw,27,filtered ? tr('清除匹配项','Clear matches') : tr('清空','Clear'),'askclear')
+      }
       break
+    }
     case 'notifications': {
       if (!d.items.length) {
         if (d.allowed) empty(tr('暂无通知','No recent notifications'))
