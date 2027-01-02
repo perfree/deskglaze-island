@@ -25,7 +25,8 @@
 - 展开后点太阳图标查看天气，点铅笔设置城市。实况和未来三天的预报共用 Open-Meteo 数据。城市留空时不会查询天气。
 - 打开「记录复制过的文字」后，可在「灵动岛剪贴板历史快捷键」中指定组合键。按一次直达第一页，再按一次收起。快捷键默认关闭。
 - DeskGlaze 0.2.8 继续使用原有文字列表。支持图片历史的主程序会显示双行文字和颜色预览。开启文字记录后，可再打开「同时记录复制的图片」。它默认关闭，只在内存中记录截图或复制的图像。直接在资源管理器中复制图片文件不会加入图片历史。
-- 选择「全部」「文字」「图片」「文件」或「固定」筛选剪贴板记录。点击搜索框可输入文字或文件名。回车保留筛选，Esc 清除搜索。点击清空后，五秒内再次点击红色按钮才会删除所有匹配的未固定项。切换分类或收起面板会取消确认。
+- DeskGlaze 0.2.8–0.3.1 可继续使用原来的剪贴板。旧版点击「清空」会一并删除固定项，升级插件不会改变此行为。
+- 在支持新版剪贴板的主程序中，选择「全部」「文字」「图片」「文件」或「固定」筛选记录。点击搜索框可输入文字或文件名。回车保留筛选，Esc 清除搜索。点击清空后，五秒内再次点击红色按钮才会删除所有匹配的未固定项。切换分类或收起面板会取消确认。
 - 「同时记录复制的文件」默认关闭。开启后只在内存里保存路径。点击一组文件重新复制整组，需要原文件仍在原处。进入搜索会结束本次 Win + V 快选，搜索后的点击只复制。
 - 如果主程序提供「Win + V 打开灵动岛剪贴板」，开启后可按数字键 1–6 选择当前页的条目。启用直接粘贴时，按住 Shift 点击可仅复制。
 - 支持预览时长设置的主程序可将「截图飞入灵动岛」设为关闭或 1–5 秒。旧版开启后仍预览 5 秒。
@@ -107,6 +108,8 @@ Requires DeskGlaze 0.2.8 or later with API 11. Update the app before the plugin.
 The updated host also supports NetEase YRC and legacy klyric by track ID, word timing from existing QQ Music lyrics, readable KRC text in KuGou's configured lyric folder, and Lilt's cached lyrics (QRC word timing or plain LRC). Lilt's cache is read from `<cacheDir>\Lilt\songs\lyrics` when `cacheDir` is set in Lilt's `settings.json`, otherwise from `%LOCALAPPDATA%\Lilt\songs\lyrics`, even with online lyrics turned off. Encrypted KuGou files are unsupported. You can supply UTF-8 .yrc, .qrc or .krc text named Artist - Title in the DeskGlaze lyrics directory. Line timing is retained when word timing is unavailable.
 
 With online lyrics enabled, the updated host reads the local Soda Music queue, matches the playing track, and uses its numeric ID to request timed text from Soda Music. The expanded view highlights words as they are sung. Lyrics are cached locally. Turn off online lyrics to disable this integration.
+
+On DeskGlaze 0.2.8–0.3.1 the clipboard works as before, including Clear removing pinned items. Search, filters, file history and confirmation require an updated host.
 
 Page-specific permissions cover media, task progress, audio, devices, dropped filenames, clipboard history and notifications. Clipboard history stays in memory and can be disabled. Weather and online lyrics are optional host features. The script has no network or command execution permission.
 

@@ -611,9 +611,17 @@ test('Win+V numbers and thumbnails use page slots while copy actions keep full h
   }
 })
 
+test('legacy hosts keep their original settings and store update notes fit both locales',()=>{
+  assert.doesNotMatch(manifest,/^set(?:\.en)?=hist_files\b/m)
+  for(const prefix of ['news=', 'news.en=']){
+    const lines=manifest.split(/\r?\n/).filter(line=>line.startsWith(prefix))
+    assert.ok(lines.length>0 && lines.length<=6)
+  }
+})
+
 test('search and filters stay usable with zero results, file history requires opting in',()=>{
-  assert.match(manifest,/^set=hist_files \| .*文件.* \| switch 0$/m)
-  assert.match(manifest,/^set\.en=hist_files \| .*files.* \| switch 0$/m)
+  assert.match(manifest,/^clip_files_set=hist_files \| .*文件.* \| switch 0$/m)
+  assert.match(manifest,/^clip_files_set\.en=hist_files \| .*files.* \| switch 0$/m)
   assert.match(manifest,/^flash_hist_files=\{@hist_files\}$/m)
   assert.match(manifest,/^when=hist_files:hist=1$/m)
   for(const lang of ['zh','en']){
